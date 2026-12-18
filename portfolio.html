@@ -64,7 +64,31 @@
       <span class="tag">🎮 互动小游戏</span><span class="tag">🤖 AI 智能体协作</span>
       <span class="tag">🔗 在线预览</span>
     </div>
-    <a class="cta" href="https://github.com/xin-kenye">联系我（GitHub）</a>
+    <div>
+      <button class="cta" id="mailBtn" type="button">📧 点击显示邮箱</button>
+      <a class="cta" style="background:linear-gradient(180deg,#8b5cf6,#6d28d9);box-shadow:0 6px 0 #4c1d95,0 14px 28px rgba(124,58,237,.35)" href="https://github.com/xin-kenye">GitHub 联系我</a>
+    </div>
+    <p id="mailTip" class="sub" style="margin-top:12px;font-size:14px">微信暂不公开，谈好需求后私聊发你</p>
+    <script>
+    (function(){
+      var btn=document.getElementById('mailBtn'),tip=document.getElementById('mailTip'),shown=false;
+      // 邮箱拆分存放，防爬虫直接抓取
+      var parts=['2219','3602','74','@','q','q','.','c','o','m'];
+      btn.addEventListener('click',function(){
+        var addr=parts.join('');
+        if(!shown){btn.textContent='📧 '+addr;shown=true;
+          tip.textContent='再点一次即可复制邮箱';return;}
+        function done(){tip.textContent='✅ 邮箱已复制，去发邮件吧';}
+        if(navigator.clipboard&&navigator.clipboard.writeText){
+          navigator.clipboard.writeText(addr).then(done,function(){tip.textContent=addr;});
+        }else{
+          var ta=document.createElement('textarea');ta.value=addr;document.body.appendChild(ta);
+          ta.select();try{document.execCommand('copy');done();}catch(e){tip.textContent=addr;}
+          ta.remove();
+        }
+      });
+    })();
+    </script>
   </header>
 
   <h2>真实作品（点开就能玩 / 能看）</h2>
@@ -136,6 +160,23 @@
     <div class="step"><div class="num">2</div><b>看样板</b><span>先给可打开的演示链接</span></div>
     <div class="step"><div class="num">3</div><b>定价付定金</b><span>写明价格、工期、修改轮次</span></div>
     <div class="step"><div class="num">4</div><b>交付上线</b><span>给链接 + 源码，验收付尾款</span></div>
+  </div>
+
+
+  <h2>接单流程 / 常见问题</h2>
+  <div class="grid">
+    <div class="card"><h3>💰 怎么付款？</h3>
+      <p>先确认需求再报价，价格、工期、修改轮次都写清楚。<b>50% 定金开工</b>，交付验收后付尾款。走平台的单按平台担保流程走。</p></div>
+    <div class="card"><h3>✏️ 包含几次修改？</h3>
+      <p>每个订单包含 <b>2 轮免费修改</b>（文案、颜色、图片、奖品等细节）。大改玩法或加新功能会提前说清、单独报价，不会做到一半乱加价。</p></div>
+    <div class="card"><h3>⏱️ 多久交付？</h3>
+      <p>小游戏 / 展示页 / 小脚本一般 <b>24-48 小时</b>；复杂一点的先聊清楚再定工期。急单提前说，能接才接。</p></div>
+    <div class="card"><h3>🚫 什么不接？</h3>
+      <p>不接违法违规内容：赌博、诈骗、刷单、外挂、侵犯版权等一律不做。正经生意的小工具、小游戏、展示页，放心来。</p></div>
+    <div class="card"><h3>🛡️ 要交保证金吗？</h3>
+      <p><b>不收保证金</b>，也不收入驻费、培训费。定金只走平台担保或双方确认的方式，交付物是可打开的链接 + 源码。</p></div>
+    <div class="card"><h3>📩 怎么联系？</h3>
+      <p>点页面上方按钮显示邮箱，或通过 GitHub 联系我。微信暂不公开，谈好需求后私聊发你，避免骚扰。</p></div>
   </div>
 
   <footer>
