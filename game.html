@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>奶龙接金币 🐉</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body {
+    font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: linear-gradient(180deg,#ffe9a8,#ffd36e 55%,#ffb84d);
+    min-height:100dvh; display:flex; flex-direction:column; align-items:center;
+    overflow:hidden; touch-action:none; user-select:none; -webkit-user-select:none;
+  }
+  header { width:100%; max-width:520px; padding:14px 18px 6px; display:flex;
+           justify-content:space-between; align-items:center; color:#6b3f00; }
+  h1 { font-size:22px; }
+  .stats { font-size:16px; font-weight:700; display:flex; gap:14px; }
+  #wrap { position:relative; width:min(96vw,520px); flex:1; max-height:calc(100dvh - 150px); }
+  canvas { width:100%; height:100%; display:block; border-radius:18px;
+           background:linear-gradient(180deg,#fff7dd,#ffe3a1);
+           box-shadow:0 8px 24px rgba(150,90,0,.25); }
+  #overlay { position:absolute; inset:0; display:flex; flex-direction:column; gap:14px;
+             align-items:center; justify-content:center; text-align:center;
+             background:rgba(255,248,225,.88); border-radius:18px; padding:20px; color:#6b3f00; }
+  #overlay h2 { font-size:26px; }
+  #overlay p { font-size:15px; line-height:1.6; }
+  button { font-size:18px; font-weight:700; color:#fff; background:#f59e0b; border:none;
+           padding:13px 38px; border-radius:999px; box-shadow:0 4px 0 #b45309; cursor:pointer; }
+  button:active { transform:translateY(3px); box-shadow:0 1px 0 #b45309; }
+  footer { padding:10px; font-size:13px; color:#8a5a12; text-align:center; }
+  .hidden { display:none !important; }
+</style>
+</head>
+<body>
+<header>
+  <h1>🐉 奶龙接金币</h1>
+  <div class="stats"><span>⭐ <span id="score">0</span></span><span>⏰ <span id="time">30</span>s</span></div>
+</header>
+
+<div id="wrap">
+  <canvas id="game"></canvas>
+  <div id="overlay">
+    <h2 id="ovTitle">奶龙大王来接金币啦！</h2>
+    <p id="ovText">手指左右滑动（或用鼠标移动），<br>移动奶龙接住掉下来的金币 🪙<br>小心炸弹 💣，接住会扣 3 分！<br>30 秒内你能得多少分？</p>
+    <button id="startBtn">开始游戏</button>
+  </div>
+</div>
+
+<footer>由奶龙🐉大王制作 · muse-playground</footer>
+
+<script>
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+const scoreEl = document.getElementById('score');
+const timeEl = document.getElementById('time');
+const overlay = document.getElementById('overlay');
+const ovTitle = document.getElementById('ovTitle');
+const ovText = document.getElementById('ovText');
+const startBtn = document.getElementById('startBtn');
+
+let W = 0, H = 0;
+function resize() {
+  const r = canvas.parentElement.getBoundingClientRect();
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  W = r.width; H = r.height;
+  canvas.width = W * dpr; canvas.height = H * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+window.addEventListener('resize', resize);
+resize();
+
+const player = { x: 0.5, size: 64 };        // x 是 0~1 的相对位置
+let items = [];                              // {x, y, vy, type}
+let score = 0, timeLeft = 30, playing = false;
+let lastSpawn = 0, lastTick = 0, rafId = null;
+
+function spawn(now) {
+  const bomb = Math.random() < 0.18;
+  items.push({
+    x: 30 + Math.random() * (W - 60),
+    y: -30,
+    vy: 2.2 + Math.random() * 2.4 + (30 - timeLeft) * 0.045,  // 越到后面越快
+    type: bomb ? '💣' : '🪙',
+    size: 34
+  });
+  lastSpawn = now;
+}
+
+function draw() {
+  ctx.clearRect(0, 0, W, H);
+  // 地面
+  ctx.fillStyle = '#f7c948';
+  ctx.fillRect(0, H - 26, W, 26);
+  // 掉落物
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  for (const it of items) {
+    ctx.font = it.size + 'px serif';
+    ctx.fillText(it.type, it.x, it.y);
+  }
+  // 奶龙（用 emoji + 篮子）
+  const px = player.x * W, py = H - 62;
+  ctx.font = player.size + 'px serif';
+  ctx.fillText('🐉', px, py);
+  ctx.font = '40px serif';
+  ctx.fillText('🧺', px, py + 34);
+}
+
+function loop(now) {
+  if (!playing) return;
+  const dt = Math.min((now - lastTick) / 1000, 0.05);
+  lastTick = now;
+  timeLeft -= dt;
+  timeEl.textContent = Math.max(0, Math.ceil(timeLeft));
+
+  if (now - lastSpawn > 520) spawn(now);
+
+  const px = player.x * W, catchY = H - 78;
+  items = items.filter(it => {
+    it.y += it.vy * (dt * 60);
+    if (it.y > catchY - 14 && it.y < catchY + 30 && Math.abs(it.x - px) < 52) {
+      score += it.type === '💣' ? -3 : 1;
+      score = Math.max(0, score);
+      scoreEl.textContent = score;
+      if (navigator.vibrate) navigator.vibrate(it.type === '💣' ? 120 : 25);
+      return false;
+    }
+    return it.y < H + 40;
+  });
+
+  draw();
+  if (timeLeft <= 0) return endGame();
+  rafId = requestAnimationFrame(loop);
+}
+
+function startGame() {
+  score = 0; timeLeft = 30; items = []; playing = true;
+  scoreEl.textContent = '0'; timeEl.textContent = '30';
+  overlay.classList.add('hidden');
+  resize();
+  lastSpawn = 0; lastTick = performance.now();
+  cancelAnimationFrame(rafId);
+  rafId = requestAnimationFrame(loop);
+}
+
+function endGame() {
+  playing = false;
+  draw();
+  const best = Number(localStorage.getItem('nailong-best') || 0);
+  if (score > best) localStorage.setItem('nailong-best', score);
+  ovTitle.textContent = '⏰ 时间到！';
+  ovText.innerHTML = '你接到了 <b>' + score + ' 分</b>！<br>历史最高：' +
+                     Math.max(best, score) + ' 分<br>' +
+                     (score >= 25 ? '太厉害了，奶龙大王甘拜下风！👑'
+                      : score >= 15 ? '不错不错，再来一局冲高分！'
+                      : '别灰心，奶龙陪你再练一局 💛');
+  startBtn.textContent = '再来一局';
+  overlay.classList.remove('hidden');
+}
+
+startBtn.addEventListener('click', startGame);
+
+function moveTo(clientX) {
+  const r = canvas.getBoundingClientRect();
+  player.x = Math.min(0.93, Math.max(0.07, (clientX - r.left) / r.width));
+  if (!playing) draw();
+}
+canvas.addEventListener('touchstart', e => { moveTo(e.touches[0].clientX); e.preventDefault(); }, { passive:false });
+canvas.addEventListener('touchmove',  e => { moveTo(e.touches[0].clientX); e.preventDefault(); }, { passive:false });
+canvas.addEventListener('mousemove', e => moveTo(e.clientX));
+
+draw();
+</script>
+</body>
+</html>
