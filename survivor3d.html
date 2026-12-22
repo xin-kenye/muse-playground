@@ -246,7 +246,7 @@ const butterflies=[];
 for(let i=0;i<14;i++){const bf=new THREE.Group();
   const c=[0xff6b9d,0x7dd3fc,0xffd23f,0xc084fc][i%4];
   bf.userData.wings=[];
-  for(const sd of[-1,1]){const w=new THREE.Mesh(new THREE.SphereGeometry(.17,12,8),mat(c));
+  for(const sd of[-1,1]){const w=new THREE.Mesh(new THREE.SphereGeometry(.17,12,8),new THREE.MeshBasicMaterial({color:c}));
     w.scale.set(1,.14,.72);w.position.x=sd*.17;bf.add(w);bf.userData.wings.push(w);}
   bf.position.set(rand(-40,40),rand(1.6,3.4),rand(-40,40));
   bf.userData.seed=rand(0,100);scene.add(bf);butterflies.push(bf);}
