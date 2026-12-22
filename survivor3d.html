@@ -113,7 +113,7 @@
   <div class="card">
     <div style="font-size:56px;line-height:1.1">🐉</div>
     <h1>奶龙幸存者 3D</h1>
-    <p>这次是<b>第三人称 3D</b>！操控奶龙在星空草原上战斗，<br>武器自动攻击，你走位 + 放技能，<b>活过 10 分钟</b>！</p>
+    <p>这次是<b>第三人称 3D 横屏</b>！操控奶龙在蓝天白云的草原上战斗，<br>武器自动攻击，你走位 + 放技能，<b>活过 10 分钟</b>！</p>
     <div class="rules">
       <div class="rule"><div class="ic">🕹️</div><b>移动 / 视角</b><span>左半屏拖动移动<br>右半屏拖动转视角<br>电脑 WASD + 鼠标拖</span></div>
       <div class="rule"><div class="ic">🔥💨🐉</div><b>主动技能</b><span>Q 龙息喷射<br>空格 疾风冲刺<br>R 奶龙咆哮大招</span></div>
@@ -123,6 +123,12 @@
     <div class="best" id="bestLine"></div>
     <div id="loading">正在加载 3D 引擎…</div>
   </div>
+</div>
+
+<div class="overlay hidden" id="rotateScreen" style="z-index:30;background:rgba(20,40,90,.88)">
+  <div class="card"><div style="font-size:58px">📱↻</div>
+  <h2>请把手机横过来</h2><p>横屏视角更大，看得更远，打怪更爽！</p>
+  <button class="bigbtn" id="rotateOk">就竖屏玩</button></div>
 </div>
 
 <div class="overlay hidden" id="levelScreen">
@@ -171,13 +177,23 @@ function tone(f,dur,type,vol,slide){if(muted||!audio())return;const t=AC.current
 const sfx={shoot(){tone(720,.07,'triangle',.03,380);},die(){tone(320,.13,'sawtooth',.04,60);},
   gem(){tone(1150,.09,'sine',.045,1650);},coin(){tone(1320,.12,'sine',.055,1980);},
   hurt(){tone(150,.2,'sawtooth',.1,70);},boom(){tone(90,.42,'sawtooth',.15,38);},
-  zap(){tone(1500,.11,'square',.035,300);},dash(){tone(500,.22,'sine',.08,1400);},
-  roar(){tone(110,.7,'sawtooth',.2,55);tone(165,.7,'square',.1,80);},
+  zap(){tone(1500,.11,'square',.035,300);tone(220,.18,'sawtooth',.05,60);},dash(){tone(500,.22,'sine',.08,1400);tone(900,.18,'triangle',.05,1800);},
+  roar(){tone(110,.7,'sawtooth',.2,55);tone(165,.7,'square',.1,80);tone(220,.55,'triangle',.12,110);setTimeout(()=>tone(90,.5,'sawtooth',.14,45),120);},
   level(){[523,659,784,1047].forEach((f,i)=>setTimeout(()=>tone(f,.22,'triangle',.1),i*85));},
   chest(){[784,988,1175,1568].forEach((f,i)=>setTimeout(()=>tone(f,.25,'sine',.09),i*95));}};
 const MELODY=[262,330,392,523,392,330,294,392,262,330,392,587,523,392,330,294];
+const BASS=[131,131,175,175,196,196,147,147];
+let birdT=4;
 function startMusic(){stopMusic();musicTimer=setInterval(()=>{if(state!=='playing'||muted)return;
-  tone(MELODY[noteIdx++%MELODY.length],.34,'triangle',.024);},340);}
+  const i=noteIdx++;
+  tone(MELODY[i%MELODY.length],.34,'triangle',.03);
+  if(i%2===0)tone(BASS[(i/2)%BASS.length],.6,'sine',.035);
+  if(i%8===4)tone(523,.5,'sine',.016);
+  birdT-=.34;
+  if(birdT<0){birdT=rand(4,10);
+    const f=rand(2400,3400);
+    tone(f,.12,'sine',.018,f*1.35);
+    setTimeout(()=>tone(f*1.15,.1,'sine',.014,f*.9),150);}},340);}
 function stopMusic(){if(musicTimer)clearInterval(musicTimer);musicTimer=null;}
 
 /* ---------- 场景 ---------- */
@@ -186,14 +202,23 @@ renderer.setPixelRatio(Math.min(devicePixelRatio,2));
 renderer.setSize(innerWidth,innerHeight);
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 const scene=new THREE.Scene();
-scene.background=new THREE.Color(0x2a1a5e);
-scene.fog=new THREE.Fog(0x3b2566,42,120);
-const camera=new THREE.PerspectiveCamera(58,innerWidth/innerHeight,.1,300);
+scene.background=new THREE.Color(0x87ceeb);
+scene.fog=new THREE.Fog(0xbfe6f7,55,150);
+// 渐变天空穹顶
+{const skyGeo=new THREE.SphereGeometry(220,24,16);
+ const skyMat=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,
+  uniforms:{top:{value:new THREE.Color(0x3d9be9)},mid:{value:new THREE.Color(0x87ceeb)},
+    bot:{value:new THREE.Color(0xe8f7ff)}},
+  vertexShader:'varying vec3 vP;void main(){vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
+  fragmentShader:'uniform vec3 top;uniform vec3 mid;uniform vec3 bot;varying vec3 vP;'+
+   'void main(){float h=normalize(vP).y;vec3 c=h>0.25?mix(mid,top,smoothstep(0.25,0.85,h)):mix(bot,mid,smoothstep(-0.1,0.25,h));gl_FragColor=vec4(c,1.0);}'});
+ scene.add(new THREE.Mesh(skyGeo,skyMat));}
+const camera=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,.1,300);
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;
   camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
 
-scene.add(new THREE.HemisphereLight(0xc4b5fd,0x3f6212,.95));
-const sun=new THREE.DirectionalLight(0xffd9a0,1.9);
+scene.add(new THREE.HemisphereLight(0xeaf6ff,0x6abe30,1.15));
+const sun=new THREE.DirectionalLight(0xfff2d8,2.3);
 sun.position.set(18,30,12);sun.castShadow=true;
 sun.shadow.mapSize.set(1024,1024);
 sun.shadow.camera.left=-26;sun.shadow.camera.right=26;
@@ -201,22 +226,26 @@ sun.shadow.camera.top=26;sun.shadow.camera.bottom=-26;sun.shadow.camera.far=90;
 scene.add(sun);scene.add(sun.target);
 const rim=new THREE.PointLight(0xf472b6,18,40);scene.add(rim);
 
-// 星空
-{const n=900,pos=new Float32Array(n*3);
- for(let i=0;i<n;i++){const a=rand(0,6.29),e=rand(.12,1.4),r=170;
-   pos[i*3]=Math.cos(a)*Math.cos(e)*r;pos[i*3+1]=Math.sin(e)*r;pos[i*3+2]=Math.sin(a)*Math.cos(e)*r;}
- const geo=new THREE.BufferGeometry();
- geo.setAttribute('position',new THREE.BufferAttribute(pos,3));
- scene.add(new THREE.Points(geo,new THREE.PointsMaterial({color:0xfff7d6,size:1.5,sizeAttenuation:false})));}
-// 月亮
-const moon=new THREE.Mesh(new THREE.SphereGeometry(9,24,24),
-  new THREE.MeshBasicMaterial({color:0xfff3c4}));
-moon.position.set(-70,58,-120);scene.add(moon);
+// 太阳 + 白云
+const sunBall=new THREE.Mesh(new THREE.SphereGeometry(11,24,24),
+  new THREE.MeshBasicMaterial({color:0xfff6c9}));
+sunBall.position.set(80,72,-130);scene.add(sunBall);
+const clouds=[];
+{const cloudMat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,
+   transparent:true,opacity:.94});
+ for(let i=0;i<26;i++){const cloud=new THREE.Group();
+   const puffs=4+Math.floor(Math.random()*4);
+   for(let j=0;j<puffs;j++){const puff=new THREE.Mesh(
+     new THREE.SphereGeometry(rand(2.6,5.2),16,12),cloudMat);
+     puff.position.set(j*rand(2.4,3.6)-puffs*1.5,rand(-.7,.9),rand(-1.6,1.6));
+     puff.scale.y=.58;cloud.add(puff);}
+   cloud.position.set(rand(-150,150),rand(34,58),rand(-150,150));
+   scene.add(cloud);clouds.push(cloud);}}
 
 // 地面（棋盘草纹理）
 function groundTexture(){const cv=document.createElement('canvas');cv.width=cv.height=256;
   const g=cv.getContext('2d');
-  for(let y=0;y<8;y++)for(let x=0;x<8;x++){g.fillStyle=(x+y)%2?'#3f7d3a':'#478a41';
+  for(let y=0;y<8;y++)for(let x=0;x<8;x++){g.fillStyle=(x+y)%2?'#58a84c':'#64ba55';
     g.fillRect(x*32,y*32,32,32);}
   for(let i=0;i<700;i++){g.fillStyle='rgba(255,255,255,'+rand(.03,.1)+')';
     g.fillRect(rand(0,256),rand(0,256),2,2);}
@@ -261,14 +290,24 @@ function addDecor(){
   // 远山
   for(let i=0;i<14;i++){const a=i/14*6.29+rand(-.1,.1);
     const m=new THREE.Mesh(new THREE.ConeGeometry(rand(16,26),rand(18,34),6),
-      new THREE.MeshStandardMaterial({color:0x4c3575,roughness:1,flatShading:true}));
+      new THREE.MeshStandardMaterial({color:0x7fb2d9,roughness:1,flatShading:true}));
     m.position.set(Math.cos(a)*142,6,Math.sin(a)*142);decor.add(m);}
 }
 addDecor();
 
 /* ---------- 3D 奶龙建模（照照片捏的） ---------- */
-function mat(color,rough,extra){return new THREE.MeshStandardMaterial(
-  Object.assign({color,roughness:rough===undefined?.55:rough},extra||{}));}
+const toonRamp=(()=>{const c=new Uint8Array([90,160,215,255]);
+  const tx=new THREE.DataTexture(c,4,1,THREE.RedFormat);
+  tx.minFilter=THREE.NearestFilter;tx.magFilter=THREE.NearestFilter;tx.needsUpdate=true;return tx;})();
+function mat(color,rough,extra){
+  if(extra&&(extra.emissive!==undefined||extra.flatShading||extra.transparent))
+    return new THREE.MeshStandardMaterial(Object.assign(
+      {color,roughness:rough===undefined?.5:rough},extra));
+  return new THREE.MeshToonMaterial({color,gradientMap:toonRamp});}
+function addOutline(mesh,thickness){
+  const o=new THREE.Mesh(mesh.geometry,new THREE.MeshBasicMaterial(
+    {color:0x5b3a1a,side:THREE.BackSide}));
+  o.scale.setScalar(1+(thickness||.035));o.castShadow=false;mesh.add(o);return o;}
 function ball(r,color,sx,sy,sz){const m=new THREE.Mesh(new THREE.SphereGeometry(r,26,20),mat(color));
   m.scale.set(sx||1,sy||1,sz||1);m.castShadow=true;return m;}
 
@@ -278,20 +317,20 @@ function buildNailong(){
   root.add(body);
   const YELLOW=0xffc93c,CREAM=0xfff1cf,BROWN=0x6d4c2f;
   // 大肚子身体
-  const torso=ball(1,YELLOW,1.02,1.12,.94);torso.position.y=1.28;body.add(torso);
-  const belly=ball(.8,CREAM,.82,1.02,.62);belly.position.set(0,1.16,.42);body.add(belly);
+  const torso=ball(1.04,YELLOW,1.08,1.14,.98);torso.position.y=1.3;addOutline(torso,.028);body.add(torso);
+  const belly=ball(.84,CREAM,.86,1.06,.6);belly.position.set(0,1.14,.46);body.add(belly);
   // 头
-  const head=new THREE.Group();head.position.y=2.62;body.add(head);
-  const skull=ball(.92,YELLOW,1,.94,.92);head.add(skull);
+  const head=new THREE.Group();head.position.y=2.68;body.add(head);
+  const skull=ball(.99,YELLOW,1.04,.96,.94);addOutline(skull,.026);head.add(skull);
   const snout=ball(.5,0xffd873,1.05,.72,.8);snout.position.set(0,-.24,.66);head.add(snout);
   for(const s of[-1,1]){const nos=ball(.055,BROWN);nos.position.set(s*.17,-.1,1.06);head.add(nos);}
   // 大绿眼睛（可眨眼）
   const eyes=[];
   for(const s of[-1,1]){
-    const eye=new THREE.Group();eye.position.set(s*.36,.22,.74);
-    const white=ball(.27,0xffffff,1,1.18,.62);eye.add(white);
-    const iris=ball(.185,0x3fae4a,1,1.18,.5);iris.position.z=.1;eye.add(iris);
-    const pupil=ball(.1,0x1a1a22,1,1.25,.5);pupil.position.z=.19;eye.add(pupil);
+    const eye=new THREE.Group();eye.position.set(s*.39,.24,.8);
+    const white=ball(.31,0xffffff,1,1.2,.6);eye.add(white);
+    const iris=ball(.215,0x35a852,1,1.2,.5);iris.position.z=.11;eye.add(iris);
+    const pupil=ball(.115,0x1a1a22,1,1.28,.5);pupil.position.z=.21;eye.add(pupil);
     const hl=ball(.05,0xffffff);hl.material=mat(0xffffff,.2,{emissive:0xffffff,emissiveIntensity:.9});
     hl.position.set(.07,.12,.27);eye.add(hl);
     head.add(eye);eyes.push(eye);
@@ -560,6 +599,8 @@ function hurtEnemy(e,dmg,ang,knock){
   if(knock&&ang!==undefined){const k=knock*(e.elite?.22:1);
     e.kx+=Math.sin(ang)*k;e.kz+=Math.cos(ang)*k;}
   floatText(e.group.position,dmg,crit?'#fbbf24':'#ffffff',crit?23:15);
+  if(!hurtEnemy._t||performance.now()-hurtEnemy._t>70){hurtEnemy._t=performance.now();
+    tone(crit?880:rand(300,420),.05,'square',.018,crit?1320:200);}
   burst(e.group.position.x,1,e.group.position.z,3,crit?0xfde68a:0xfca5a5,2.4,2.6,.4);
   if(e.hp<=0&&!e.dead)killEnemy(e);
 }
@@ -740,7 +781,7 @@ function updateFrostRing(){
 
 /* ---------- 输入：左摇杆移动 / 右拖动视角 ---------- */
 const keys={};let joy=null,camDrag=null;
-let camYaw=Math.PI,camPitch=.42,camDist=13.5;
+let camYaw=Math.PI,camPitch=.4,camDist=16;
 addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;
   if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(e.key.toLowerCase()))e.preventDefault();
   if(e.repeat)return;
@@ -774,7 +815,7 @@ const endPointer=e=>{
   if(camDrag&&e.pointerId===camDrag.id)camDrag=null;};
 cvs.addEventListener('pointerup',endPointer);
 cvs.addEventListener('pointercancel',endPointer);
-cvs.addEventListener('wheel',e=>{camDist=clamp(camDist+e.deltaY*.02,8,20);},{passive:true});
+cvs.addEventListener('wheel',e=>{camDist=clamp(camDist+e.deltaY*.02,9,24);},{passive:true});
 
 /* ---------- 升级 ---------- */
 function gainXp(v){P.xp+=v*P.xpMul;
@@ -847,6 +888,8 @@ function update(dt){
     P.pos.x+=Math.sin(P.yaw)*spd*dt*(P.dashT>0?1:Math.min(1,ml+.25));
     P.pos.z+=Math.cos(P.yaw)*spd*dt*(P.dashT>0?1:Math.min(1,ml+.25));
     P.animT+=dt*(P.dashT>0?17:11);
+    P.stepAcc=(P.stepAcc||0)+dt*(P.dashT>0?3:1.9);
+    if(P.stepAcc>1){P.stepAcc=0;tone(rand(150,190),.06,'sine',.022,90);}
     if(P.dashT>0)burst(P.pos.x,.8,P.pos.z,3,0xa5f3fc,1.2,1.6,.42);
   }else if(P.dashT>0){
     P.pos.x+=Math.sin(P.yaw)*P.speed*3.1*dt;
@@ -993,7 +1036,7 @@ function reset(){
     magnet:3.6,armor:1,regen:0,crit:.05,xpMul:1,hurtCd:0,dashT:0,invuln:0,yaw:0});
   P.pos.set(0,0,0);P.weapons={star:1};P.timers={};P.skills={breath:0,dash:0,ult:0};
   time=0;kills=0;gold=0;won=false;shake=0;pendingLevels=0;
-  spawnT=0;eventT=45;bossCount=0;camYaw=Math.PI;camPitch=.42;
+  spawnT=0;eventT=45;bossCount=0;camYaw=Math.PI;camPitch=.4;camDist=16;
   camPos.set(0,9,16);updateHUD();
 }
 function startGame(){audio();reset();state='playing';
@@ -1031,6 +1074,12 @@ document.addEventListener('visibilitychange',()=>{
 
 /* ---------- 主循环 ---------- */
 reset();showBest();
+let rotateDismissed=false;
+function checkRotate(){
+  const portrait=innerHeight>innerWidth*1.15;
+  $('rotateScreen').classList.toggle('hidden',!(portrait&&!rotateDismissed));}
+$('rotateOk').onclick=()=>{rotateDismissed=true;checkRotate();};
+addEventListener('resize',checkRotate);checkRotate();
 let last=performance.now(),menuT=0;
 function loop(now){
   requestAnimationFrame(loop);
@@ -1041,9 +1090,11 @@ function loop(now){
   }else if(state==='menu'){
     menuT+=dt;P.animT+=dt*2.6;P.yaw=Math.sin(menuT*.45)*.55;
     animateNailong(dt,false);
-    camYaw=Math.PI+Math.sin(menuT*.3)*.5;camPitch=.34;camDist=11.5;
+    camYaw=Math.PI+Math.sin(menuT*.3)*.5;camPitch=.32;camDist=13;
   }else animateNailong(dt,false);
   updateParticles(dt);updateCamera(dt);updateFloatTexts(dt);
+  for(const cl of clouds){cl.position.x+=dt*1.1;
+    if(cl.position.x>165)cl.position.x=-165;}
   renderer.render(scene,camera);
 }
 requestAnimationFrame(loop);
