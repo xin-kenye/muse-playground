@@ -243,7 +243,7 @@ scene.fog=new THREE.Fog(0xbfe6f7,55,150);
   fragmentShader:'uniform vec3 top;uniform vec3 mid;uniform vec3 bot;varying vec3 vP;'+
    'void main(){float h=normalize(vP).y;vec3 c=h>0.25?mix(mid,top,smoothstep(0.25,0.85,h)):mix(bot,mid,smoothstep(-0.1,0.25,h));gl_FragColor=vec4(c,1.0);}'});
  scene.add(new THREE.Mesh(skyGeo,skyMat));}
-const camera=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,.1,300);
+const camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,300);
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;
   camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
 
@@ -352,8 +352,8 @@ addDecor();
   const dummy=new THREE.Object3D();const col=new THREE.Color();
   const grass=new THREE.InstancedMesh(
     new THREE.ConeGeometry(.16,.85,5),
-    new THREE.MeshStandardMaterial({roughness:1,flatShading:true}),1100);
-  for(let i=0;i<1100;i++){const a=rand(0,6.29),r=Math.sqrt(Math.random())*78;
+    new THREE.MeshStandardMaterial({roughness:1,flatShading:true}),340);
+  for(let i=0;i<340;i++){const a=rand(0,6.29),r=Math.sqrt(Math.random())*78;
     dummy.position.set(Math.cos(a)*r,.36,Math.sin(a)*r);
     dummy.rotation.set(rand(-.22,.22),rand(0,6.29),rand(-.22,.22));
     const sc=rand(.7,1.7);dummy.scale.set(sc,sc*rand(.9,1.5),sc);
@@ -362,7 +362,7 @@ addDecor();
   grass.instanceMatrix.needsUpdate=true;
   if(grass.instanceColor)grass.instanceColor.needsUpdate=true;
   scene.add(grass);
-  const NF=300;
+  const NF=110;
   const stems=new THREE.InstancedMesh(
     new THREE.CylinderGeometry(.03,.04,.62,5),
     new THREE.MeshStandardMaterial({color:0x2f7d32,roughness:1}),NF);
@@ -385,7 +385,7 @@ addDecor();
   for(const m of[stems,heads,centers]){m.instanceMatrix.needsUpdate=true;scene.add(m);}
   if(heads.instanceColor)heads.instanceColor.needsUpdate=true;
   // 蘑菇圈点缀
-  for(let i=0;i<36;i++){const a=rand(0,6.29),r=8+Math.sqrt(Math.random())*66;
+  for(let i=0;i<14;i++){const a=rand(0,6.29),r=8+Math.sqrt(Math.random())*66;
     const mush=new THREE.Group();
     const stem=new THREE.Mesh(new THREE.CylinderGeometry(.14,.2,.44,8),
       new THREE.MeshStandardMaterial({color:0xfff3e0}));
@@ -1004,7 +1004,7 @@ function updateFrostRing(){
 
 /* ---------- 输入：左摇杆移动 / 右拖动视角 ---------- */
 const keys={};let joy=null,camDrag=null;
-let camYaw=Math.PI,camPitch=.4,camDist=16;
+let camYaw=Math.PI,camPitch=.64,camDist=21;
 addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;
   if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(e.key.toLowerCase()))e.preventDefault();
   if(e.repeat)return;
@@ -1031,14 +1031,14 @@ cvs.addEventListener('pointermove',e=>{
     $('joyKnob').style.left=(32+dx)+'px';$('joyKnob').style.top=(32+dy)+'px';
   }else if(camDrag&&e.pointerId===camDrag.id){
     camYaw-=(e.clientX-camDrag.x)*.0052;
-    camPitch=clamp(camPitch+(e.clientY-camDrag.y)*.004,.14,1.05);
+    camPitch=clamp(camPitch+(e.clientY-camDrag.y)*.004,.3,1.1);
     camDrag.x=e.clientX;camDrag.y=e.clientY;}});
 const endPointer=e=>{
   if(joy&&e.pointerId===joy.id){joy=null;$('joyBase').style.display='none';}
   if(camDrag&&e.pointerId===camDrag.id)camDrag=null;};
 cvs.addEventListener('pointerup',endPointer);
 cvs.addEventListener('pointercancel',endPointer);
-cvs.addEventListener('wheel',e=>{camDist=clamp(camDist+e.deltaY*.02,9,24);},{passive:true});
+cvs.addEventListener('wheel',e=>{camDist=clamp(camDist+e.deltaY*.02,12,28);},{passive:true});
 
 /* ---------- 升级 ---------- */
 function gainXp(v){P.xp+=v*P.xpMul;
@@ -1277,7 +1277,7 @@ function reset(){
     magnet:3.6,armor:1,regen:0,crit:.05,xpMul:1,hurtCd:0,dashT:0,invuln:0,yaw:0});
   P.pos.set(0,0,0);P.weapons={star:1};P.timers={};P.skills={breath:0,dash:0,ult:0};
   time=0;kills=0;gold=0;won=false;shake=0;pendingLevels=0;
-  spawnT=0;eventT=45;bossCount=0;camYaw=Math.PI;camPitch=.4;camDist=16;
+  spawnT=0;eventT=45;bossCount=0;camYaw=Math.PI;camPitch=.64;camDist=21;
   camPos.set(0,9,16);updateHUD();
 }
 function startGame(){audio();reset();state='playing';
