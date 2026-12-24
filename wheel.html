@@ -581,7 +581,7 @@ function win(){
 function animate(dt){
  const t=P.animT+=dt*(2+P.speed*1.15);
  rig.position.copy(P.pos);
- rig.rotation.y=P.yaw+Math.PI;
+ rig.rotation.y=P.yaw;
  rig.rotation.z=P.lean;
  wheel.rotation.x-=P.speed*dt/1.15;
  const braking=input.brake&&state==='playing';
