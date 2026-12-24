@@ -48,11 +48,11 @@
   .skill.ready{box-shadow:0 0 18px rgba(253,224,71,.85)}
   .skill.ult{width:100px;height:100px;border-color:#fde68a}
   .skill.ult .ic{font-size:31px}
-  #joyBase{position:absolute;left:20px;bottom:calc(84px + env(safe-area-inset-bottom));
-    width:140px;height:140px;border-radius:50%;border:3px solid rgba(255,255,255,.5);
+  #joyBase{position:absolute;left:16px;bottom:calc(30px + env(safe-area-inset-bottom));
+    width:112px;height:112px;border-radius:50%;border:3px solid rgba(255,255,255,.5);
     background:rgba(20,60,110,.28);pointer-events:none}
-  #joyKnob{position:absolute;width:62px;height:62px;border-radius:50%;background:rgba(255,255,255,.65);
-    left:39px;top:39px;box-shadow:0 4px 14px rgba(0,0,0,.3)}
+  #joyKnob{position:absolute;width:50px;height:50px;border-radius:50%;background:rgba(255,255,255,.65);
+    left:31px;top:31px;box-shadow:0 4px 14px rgba(0,0,0,.3)}
   .dmgnum{position:absolute;font-weight:900;pointer-events:none;transform:translate(-50%,-50%);
     text-shadow:0 1.5px 4px rgba(0,0,0,.8);white-space:nowrap}
   .overlay{position:fixed;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;
@@ -660,6 +660,22 @@ function buildEnemyMesh(type){
 }
 
 
+/* ---------- 数值配置区（调平衡只改这里） ---------- */
+const CFG={
+  waveSec:50,            // 每波时长（秒）
+  waves:3,               // 总波数
+  bossAt:150,            // BOSS 登场时间（秒）
+  streakWindow:3,        // 连杀保持窗口（秒）
+  streakStep:25,         // 每多少连杀发一次奖励
+  buffAtkSpeed:1.25,     // Buff：攻速倍率
+  buffHealPct:.4,        // Buff：回血比例
+  buffRegen:.8,          // Buff：持续回血/秒
+  buffRange:1.3,         // Buff：范围倍率
+  buffRangeDmg:1.1,      // Buff：范围附带伤害倍率
+  buffMagnet:60,         // Buff：全屏吸附半径
+  baseMagnet:7,          // 初始拾取半径
+  autoBreathRange:8.5,   // 龙息自动释放距离
+};
 /* ---------- 状态 ---------- */
 let state='menu',time=0,kills=0,gold=0,won=false,shake=0,pendingLevels=0;
 let enemies=[],projs=[],gems=[],coinDrops=[],pickups=[],rings=[],bolts=[];
@@ -690,7 +706,7 @@ function banner(t){const b=$('banner');b.textContent=t;b.style.opacity=1;
 function updateHUD(){
   $('xpfill').style.width=Math.min(100,P.xp/P.xpNeed*100)+'%';
   $('lvtag').textContent='Lv.'+P.level;$('timer').textContent=fmtTime(time);
-  $('kills').textContent='击杀 '+kills+' · 金币 '+gold+(P.streak>=10?' · 🔥'+P.streak+'连杀':'')+' · 第 '+Math.min(3,Math.floor(time/50)+1)+'/3 波';
+  $('kills').textContent='击杀 '+kills+' · 金币 '+gold+(P.streak>=10?' · 🔥'+P.streak+'连杀':'')+' · 第 '+Math.min(CFG.waves,Math.floor(time/CFG.waveSec)+1)+'/'+CFG.waves+' 波';
   const pct=Math.max(0,P.hp/P.maxHp*100);$('hpfill').style.width=pct+'%';
   $('hpfill').style.background=pct<28?'linear-gradient(90deg,#ef4444,#f97316)':'linear-gradient(90deg,#22c55e,#84cc16)';
   $('hptext').textContent=Math.ceil(Math.max(0,P.hp))+' / '+P.maxHp;
@@ -793,7 +809,7 @@ function spawnLogic(dt){
       for(let i=0;i<n;i++)spawnEnemy(mins>3?'bat':'slime',base+i/n*6.29,.8);
     }else{banner('💀 精英怪出现！打赢掉宝箱');
       spawnEnemy(mins>7?'treant':mins>5?'scorpion':mins>4?'golem':'skeleton',undefined,1,true);}}
-  if(waveMode&&time>=150&&!bossSpawned){bossSpawned=true;bossCount++;
+  if(waveMode&&time>=CFG.bossAt&&!bossSpawned){bossSpawned=true;bossCount++;
     banner('👹 最终 BOSS！打赢通关');burst(P.pos.x,2,P.pos.z,60,0xef4444,9,7,1);
     boss=spawnEnemy('treant',undefined,.95,true);
     boss.group.scale.setScalar(3);boss.r=3.6;boss.hp*=2.6;boss.maxHp=boss.hp;
@@ -808,9 +824,10 @@ function hurtEnemy(e,dmg,ang,knock){
   let crit=false;if(Math.random()<P.crit){dmg*=2;crit=true;}
   dmg=Math.max(1,Math.round(dmg*P.dmgMul*rand(.88,1.12)));
   e.hp-=dmg;e.flash=.09;
-  if(knock&&ang!==undefined){const k=knock*(e.elite?.22:1);
+  if(knock&&ang!==undefined){const k=knock*1.35*(e.elite?.22:1);
     e.kx+=Math.sin(ang)*k;e.kz+=Math.cos(ang)*k;}
-  floatText(e.group.position,dmg,crit?'#fbbf24':'#ffffff',crit?23:15);
+  floatText(e.group.position,dmg,crit?'#fbbf24':'#ffffff',crit?27:15);
+  if(crit)shake=Math.max(shake,.12);
   if(!hurtEnemy._t||performance.now()-hurtEnemy._t>70){hurtEnemy._t=performance.now();
     tone(crit?880:rand(300,420),.05,'square',.018,crit?1320:200);}
   burst(e.group.position.x,1.1,e.group.position.z,crit?16:5,
@@ -827,8 +844,8 @@ function dropGem(x,z,val){
   gems.push({mesh:m,val,mag:false,vx:rand(-1,1),vz:rand(-1,1)});}
 function killEnemy(e){
   e.dead=true;kills++;sfx.die();
-  P.streak++;P.streakT=3;
-  if(P.streak>0&&P.streak%25===0){banner('🔥 '+P.streak+' 连杀！金币翻倍');
+  P.streak++;P.streakT=CFG.streakWindow;
+  if(P.streak>0&&P.streak%CFG.streakStep===0){banner('🔥 '+P.streak+' 连杀！金币翻倍');
     gold+=Math.floor(P.streak/5);}
   const p=e.group.position;
   const DC={slime:0x4ade80,bat:0xa78bfa,shroom:0xc084fc,skeleton:0xf1f5f9,
@@ -1031,15 +1048,15 @@ cvs.addEventListener('pointerdown',e=>{audio();if(state!=='playing')return;
 cvs.addEventListener('pointermove',e=>{
   if(joy&&e.pointerId===joy.id){
     let dx=e.clientX-joy.sx,dy=e.clientY-joy.sy;const d=Math.hypot(dx,dy);
-    if(d>56){dx=dx/d*56;dy=dy/d*56;}
-    joy.dx=dx/56;joy.dy=dy/56;
-    $('joyKnob').style.left=(39+dx)+'px';$('joyKnob').style.top=(39+dy)+'px';
+    if(d>44){dx=dx/d*44;dy=dy/d*44;}
+    joy.dx=dx/44;joy.dy=dy/44;
+    $('joyKnob').style.left=(31+dx)+'px';$('joyKnob').style.top=(31+dy)+'px';
   }else if(camDrag&&e.pointerId===camDrag.id){
     camYaw-=(e.clientX-camDrag.x)*.0052;
     camPitch=clamp(camPitch+(e.clientY-camDrag.y)*.004,.3,1.1);
     camDrag.x=e.clientX;camDrag.y=e.clientY;}});
 const endPointer=e=>{
-  if(joy&&e.pointerId===joy.id){joy=null;$('joyKnob').style.left='39px';$('joyKnob').style.top='39px';}
+  if(joy&&e.pointerId===joy.id){joy=null;$('joyKnob').style.left='31px';$('joyKnob').style.top='31px';}
   if(camDrag&&e.pointerId===camDrag.id)camDrag=null;};
 cvs.addEventListener('pointerup',endPointer);
 cvs.addEventListener('pointercancel',endPointer);
@@ -1078,10 +1095,10 @@ function showLevelUp(){
   $('levelScreen').classList.remove('hidden');
 }
 const WAVE_BUFFS=[
- {icon:'⚡',name:'攻速提升',desc:'攻击速度 +25%',apply:()=>P.atkSpeed*=1.25},
- {icon:'💚',name:'生命回复',desc:'立即回满 40% 并持续回血',apply:()=>{P.hp=Math.min(P.maxHp,P.hp+P.maxHp*.4);P.regen+=.8;}},
- {icon:'🌀',name:'范围扩大',desc:'技能范围 +30%，伤害 +10%',apply:()=>{P.rangeMul*=1.3;P.dmgMul*=1.1;}},
- {icon:'🧲',name:'金币吸附',desc:'全屏吸附金币和经验',apply:()=>P.magnet=60}];
+ {icon:'⚡',name:'攻速提升',desc:'攻击速度 +25%',apply:()=>P.atkSpeed*=CFG.buffAtkSpeed},
+ {icon:'💚',name:'生命回复',desc:'立即回满 40% 并持续回血',apply:()=>{P.hp=Math.min(P.maxHp,P.hp+P.maxHp*CFG.buffHealPct);P.regen+=CFG.buffRegen;}},
+ {icon:'🌀',name:'范围扩大',desc:'技能范围 +30%，伤害 +10%',apply:()=>{P.rangeMul*=CFG.buffRange;P.dmgMul*=CFG.buffRangeDmg;}},
+ {icon:'🧲',name:'金币吸附',desc:'全屏吸附金币和经验',apply:()=>P.magnet=CFG.buffMagnet}];
 function showWaveBuff(){
   state='levelup';sfx.level();
   $('levelTitle').textContent='🌊 第 '+waveBuffs+' 波结束！选一个 Buff 🌊';
@@ -1113,12 +1130,12 @@ function openChest(){
 /* ---------- 主更新 ---------- */
 function update(dt){
   time+=dt;
-  if(waveMode&&waveBuffs<2&&time>=(waveBuffs+1)*50){waveBuffs++;showWaveBuff();return;}
+  if(waveMode&&waveBuffs<CFG.waves-1&&time>=(waveBuffs+1)*CFG.waveSec){waveBuffs++;showWaveBuff();return;}
   if(P.streakT>0){P.streakT-=dt;if(P.streakT<=0)P.streak=0;}
   if(P.skills.breath<=0){let nd=1e9,ne=null;
     for(const e of enemies){if(e.dead)continue;
       const d=e.group.position.distanceTo(P.pos);if(d<nd){nd=d;ne=e;}}
-    if(ne&&nd<8.5*P.rangeMul){
+    if(ne&&nd<CFG.autoBreathRange*P.rangeMul){
       P.yaw=Math.atan2(ne.group.position.x-P.pos.x,ne.group.position.z-P.pos.z);
       castBreath();}}
   for(const k in P.skills)P.skills[k]=Math.max(0,P.skills[k]-dt);
