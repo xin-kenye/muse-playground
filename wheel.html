@@ -195,7 +195,7 @@ function buildNailong(){
  const root=new THREE.Group(),body=new THREE.Group();root.add(body);
  const Y=0xffc93c,CREAM=0xfff1cf,BROWN=0x6d4c2f;
  const torso=ball(.98,Y,1.1,1.1,.98);torso.position.y=1.08;addOutline(torso,.028);body.add(torso);
- const belly=ball(.84,CREAM,.88,1.06,.56);belly.position.set(0,.94,.42);body.add(belly);
+ const belly=ball(.84,CREAM,.88,1.06,.56);belly.position.set(0,.92,.6);body.add(belly);
  const head=new THREE.Group();head.position.y=2.2;head.rotation.z=.06;body.add(head);
  const skull=ball(1.02,Y,1.06,1,.95);addOutline(skull,.026);head.add(skull);
  const snout=ball(.42,0xffd873,1.1,.66,.6);snout.position.set(0,-.32,.72);head.add(snout);
