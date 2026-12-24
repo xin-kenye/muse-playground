@@ -423,7 +423,7 @@ function buildNailong(){
   const YELLOW=0xffc93c,CREAM=0xfff1cf,BROWN=0x6d4c2f;
   // 大肚子身体
   const torso=ball(1.06,YELLOW,1.1,1.12,.98);torso.position.y=1.22;addOutline(torso,.028);body.add(torso);
-  const belly=ball(.9,CREAM,.88,1.08,.58);belly.position.set(0,1.06,.44);body.add(belly);
+  const belly=ball(.9,CREAM,.88,1.08,.58);belly.position.set(0,1.04,.64);body.add(belly);
   const navel=ball(.05,0xd9a05b,1,1,.4);navel.position.set(0,.84,.98);body.add(navel);
   for(let i=0;i<3;i++){const stripe=new THREE.Mesh(
     new THREE.TorusGeometry(.52-i*.07,.028,8,24,Math.PI*.95),mat(0xe8c98f));
