@@ -72,13 +72,13 @@ html,body{width:100%;height:100%;overflow:hidden;background:#0b2a4a;
 
 <div class="overlay" id="startScreen"><div class="card">
   <h1>🎣 喵！月亮湾</h1>
-  <div class="sub">小猫阿橘的夜钓时光 · 钓到的鱼都养进你的鱼缸</div>
+  <div class="sub">小猫阿橘的晴天垂钓时光 · 钓到的鱼都养进你的鱼缸</div>
   <div class="rules">
     <div class="rule"><span class="ic">🎯</span>按住蓄力<br>松手抛竿</div>
     <div class="rule"><span class="ic">💦</span>浮漂沉下去<br>立刻拉杆</div>
     <div class="rule"><span class="ic">🐠</span>指针进绿区<br>钓上稀有鱼</div>
   </div>
-  <button class="bigbtn" id="startBtn">开始夜钓 🌙</button>
+  <button class="bigbtn" id="startBtn">开始垂钓 ☀️</button>
   <div style="margin-top:12px;font-size:13px;color:#8a6a3a;font-weight:700" id="bestLine"></div>
 </div></div>
 
@@ -130,7 +130,7 @@ renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));
 renderer.setSize(innerWidth,innerHeight);
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 const scene=new THREE.Scene();
-scene.fog=new THREE.Fog(0x14365e,40,120);
+scene.fog=new THREE.Fog(0xbfe3f5,45,130);
 const camera=new THREE.PerspectiveCamera(55,innerWidth/innerHeight,.1,300);
 camera.position.set(0,5.6,15.5);camera.lookAt(0,1.6,-8);
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;
@@ -138,14 +138,14 @@ addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;
 
 const sky=new THREE.Mesh(new THREE.SphereGeometry(160,24,16),
  new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,
-  uniforms:{top:{value:new THREE.Color(0x1b3a6b)},bot:{value:new THREE.Color(0xf7b267)}},
+  uniforms:{top:{value:new THREE.Color(0x3a9be0)},bot:{value:new THREE.Color(0xd8f2ff)}},
   vertexShader:'varying vec3 vP;void main(){vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
   fragmentShader:'uniform vec3 top;uniform vec3 bot;varying vec3 vP;'+
    'void main(){float h=clamp(normalize(vP).y*1.6+.25,0.,1.);gl_FragColor=vec4(mix(bot,top,h),1.);}'}));
 scene.add(sky);
 const moon=new THREE.Mesh(new THREE.CircleGeometry(6,32),
- new THREE.MeshBasicMaterial({color:0xfff3c4,fog:false}));
-moon.position.set(-26,26,-90);scene.add(moon);
+ new THREE.MeshBasicMaterial({color:0xfff6c9,fog:false}));
+moon.position.set(-30,30,-90);scene.add(moon);
 const moonGlow=new THREE.Mesh(new THREE.CircleGeometry(10,32),
  new THREE.MeshBasicMaterial({color:0xffe9a8,transparent:true,opacity:.25,fog:false}));
 moonGlow.position.copy(moon.position);moonGlow.position.z-=1;scene.add(moonGlow);
@@ -155,9 +155,9 @@ moonGlow.position.copy(moon.position);moonGlow.position.z-=1;scene.add(moonGlow)
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));
  scene.add(new THREE.Points(g,new THREE.PointsMaterial({color:0xffffff,size:.55,fog:false})));}
 
-scene.add(new THREE.HemisphereLight(0xbfd9ff,0x1d3a5f,.8));
+scene.add(new THREE.HemisphereLight(0xeaf6ff,0x7ab87a,1.15));
 const rim=new THREE.DirectionalLight(0xffc98a,1.1);rim.position.set(-14,9,-18);scene.add(rim);
-const sun=new THREE.DirectionalLight(0xffd9a0,1.5);
+const sun=new THREE.DirectionalLight(0xfff2d8,2.1);
 sun.position.set(-18,26,10);sun.castShadow=true;
 sun.shadow.mapSize.set(1024,1024);
 sun.shadow.camera.left=-26;sun.shadow.camera.right=26;
@@ -170,7 +170,7 @@ function ball(r,c,sx=1,sy=1,sz=1){const m=new THREE.Mesh(new THREE.SphereGeometr
  m.scale.set(sx,sy,sz);m.castShadow=true;return m;}
 
 /* 水面 */
-const waterGeo=new THREE.PlaneGeometry(220,160,72,48);
+const waterGeo=new THREE.PlaneGeometry(220,160,40,26);
 const water=new THREE.Mesh(waterGeo,new THREE.ShaderMaterial({
  transparent:true,uniforms:{uT:{value:0}},
  vertexShader:'varying vec3 vW;void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;'+
@@ -178,10 +178,10 @@ const water=new THREE.Mesh(waterGeo,new THREE.ShaderMaterial({
  fragmentShader:'uniform float uT;varying vec3 vW;'+
   'float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}'+
   'void main(){float d=clamp(-vW.z/90.,0.,1.);'+
-  'vec3 col=mix(vec3(.05,.32,.5),vec3(.35,.55,.72),d);'+
+  'vec3 col=mix(vec3(.08,.5,.62),vec3(.45,.75,.85),d);'+
   'float band=exp(-pow((vW.x+13.)/7.,2.));'+
   'float spark=step(.965,hash(floor(vW.xz*vec2(2.4,5.))+floor(uT*2.2)));'+
-  'col+=vec3(1.,.85,.55)*band*(.24+spark*.9);'+
+  'col+=vec3(1.,.95,.75)*band*(.18+spark*.8);'+
   'float sp2=step(.992,hash(floor(vW.xz*3.1)+floor(uT*1.7)+7.));'+
   'col+=vec3(.8,.9,1.)*sp2*.55;'+
   'gl_FragColor=vec4(col,.96);}'}));
@@ -215,19 +215,20 @@ for(const [x,z,r] of [[-9,-6,2.2],[10.5,-9,2.8],[-13,-16,3.4],[14,-20,3],[-7,3.5
  const moss=ball(r*.72,0x4a7d5a,1.2,.4,1);moss.position.set(x,r*.24,z);scene.add(moss);}
 /* 小船 + 阿橘 */
 const boat=new THREE.Group();boat.scale.setScalar(1.28);boat.position.z=1.6;scene.add(boat);
-{const hull=new THREE.Mesh(new THREE.CylinderGeometry(2.5,1.5,1.15,9,1,false,0,Math.PI),
-   mat(0xa05a2c,.8));
- hull.rotation.set(0,0,Math.PI/2);hull.rotation.y=Math.PI/2;hull.scale.set(1,1.7,1);
- hull.position.y=.55;hull.castShadow=true;boat.add(hull);
- const rim=new THREE.Mesh(new THREE.TorusGeometry(2.45,.14,8,28),mat(0xc47b3a,.8));
- rim.rotation.x=Math.PI/2;rim.scale.set(1,1.65,1);rim.position.y=1.12;boat.add(rim);
+{const hull=ball(1,0xa05a2c,1.55,.62,2.6);hull.position.y=.62;boat.add(hull);
+ const deck=ball(1,0xc47b3a,1.32,.3,2.3);deck.position.y=1.02;boat.add(deck);
+ for(let j=0;j<5;j++){const plank=new THREE.Mesh(new THREE.BoxGeometry(2.2,.07,.5),
+   mat(j%2?0xb06a34:0xc47b3a,.8));
+  plank.position.set(0,1.16,-1.6+j*.8);boat.add(plank);}
+ const rim=new THREE.Mesh(new THREE.TorusGeometry(1.5,.13,8,32),mat(0x8a4f24,.8));
+ rim.rotation.x=Math.PI/2;rim.scale.set(1,1.72,1);rim.position.y=1.14;boat.add(rim);
  const bench=new THREE.Mesh(new THREE.BoxGeometry(3.4,.16,1),mat(0xc47b3a,.8));
  bench.position.y=.95;boat.add(bench);
  const pole=new THREE.Mesh(new THREE.CylinderGeometry(.06,.06,2.6,8),mat(0x8a5a33));
  pole.position.set(2.5,2.2,-1.4);boat.add(pole);
  const lampBall=ball(.34,0xffc46b);lampBall.material=new THREE.MeshBasicMaterial({color:0xffd98a});
  lampBall.position.set(2.5,3.6,-1.4);boat.add(lampBall);}
-const cat=new THREE.Group();cat.position.set(-.4,1.05,.4);boat.add(cat);
+const cat=new THREE.Group();cat.position.set(-.35,1.12,.55);cat.rotation.y=Math.PI-.35;boat.add(cat);
 let catHead,catTail,catArm;
 {const OR=0xf59e4c,CR=0xfff1dd;
  const body=ball(.78,OR,1,1.1,.92);body.position.y=.72;cat.add(body);
@@ -259,6 +260,14 @@ let catHead,catTail,catArm;
  const armL=ball(.24,OR,.8,1.7,.8);armL.position.set(-.78,.8,.25);armL.rotation.z=.4;cat.add(armL);
  for(const s of[-1,1]){const leg=ball(.3,OR,1,.75,1.5);
   leg.position.set(s*.42,.12,.62);cat.add(leg);}
+ for(const s of[-1,1])for(let j=0;j<3;j++){
+  const w=new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,.62,4),mat(0xffffff,.6));
+  w.position.set(s*.62,-.12+j*.09,.55);w.rotation.z=Math.PI/2-s*(.18-j*.16);
+  w.rotation.y=-s*.35;catHead.add(w);}
+ const scarf=new THREE.Mesh(new THREE.TorusGeometry(.52,.17,10,22),mat(0xe84a5f,.9));
+ scarf.position.y=1.32;scarf.rotation.x=Math.PI/2;cat.add(scarf);
+ const scarfTail=new THREE.Mesh(new THREE.BoxGeometry(.3,.72,.1),mat(0xe84a5f,.9));
+ scarfTail.position.set(.42,.95,-.42);scarfTail.rotation.z=.18;cat.add(scarfTail);
  catTail=new THREE.Group();catTail.position.set(0,.45,-.7);cat.add(catTail);
  for(let j=0;j<4;j++){const seg=ball(.19-j*.02,j===3?CR:OR);
   seg.position.set(Math.sin(j*.7)*.24,j*.3,-j*.2);catTail.add(seg);}}
@@ -308,6 +317,12 @@ function tone(f,d=.16,type='sine',v=.05,slide=0){if(!AC)return;
  g.gain.setValueAtTime(v,AC.currentTime);
  g.gain.exponentialRampToValueAtTime(.0001,AC.currentTime+d);
  o.connect(g).connect(AC.destination);o.start();o.stop(AC.currentTime+d);}
+let ambT=0;
+function ambience(dt){if(!AC)return;ambT-=dt;
+ if(ambT<=0){ambT=rand(2.4,5.5);
+  if(Math.random()<.65){const f=rand(2100,3400);
+   tone(f,.14,'sine',.016,420);setTimeout(()=>tone(f*1.12,.12,'sine',.013,300),170);}
+  else tone(rand(180,260),.7,'triangle',.012,-60);}}
 const sfx={
  cast:()=>tone(520,.28,'sine',.045,760),
  splash:()=>{tone(300,.22,'triangle',.06,-190);},
@@ -405,7 +420,7 @@ $('dexPill').onclick=()=>{
 $('dexClose').onclick=()=>$('dexScreen').classList.add('hidden');
 $('startBtn').onclick=()=>{audio();$('startScreen').classList.add('hidden');
  $('hud').classList.remove('hidden');state='idle';updateHUD();
- toast('🌙 月亮湾的鱼都在等你');};
+ toast('🌙 晴天的鱼都在等你');};
 if(save.best>0)$('bestLine').textContent='🏆 单竿最高纪录 '+save.best+' 金币 · 图鉴 '+
  Object.keys(save.dex).length+'/12';
 updateHUD();
@@ -413,13 +428,15 @@ updateHUD();
 /* ---------- 主循环 ---------- */
 const rodTip=new THREE.Vector3(),tmpV=new THREE.Vector3();
 function animate(){requestAnimationFrame(animate);
- const dt=Math.min(clock.getDelta(),.05);T+=dt;
+ const dt=Math.min(clock.getDelta(),.05);T+=dt;ambience(dt);
  // 水面波浪
- const pos=waterGeo.attributes.position;
- for(let i=0;i<pos.count;i++){
-  const x=waterBase[i*3],y=waterBase[i*3+1];
-  pos.array[i*3+2]=Math.sin(x*.32+T*1.25)*.16+Math.cos(y*.4+T*.95)*.14;}
- pos.needsUpdate=true;waterGeo.computeVertexNormals();water.material.uniforms.uT.value=T;
+ if((animate._f=(animate._f||0)+1)%2===0){
+  const pos=waterGeo.attributes.position;
+  for(let i=0;i<pos.count;i++){
+   const x=waterBase[i*3],y=waterBase[i*3+1];
+   pos.array[i*3+2]=Math.sin(x*.32+T*1.25)*.16+Math.cos(y*.4+T*.95)*.14;}
+  pos.needsUpdate=true;}
+ water.material.uniforms.uT.value=T;
  // 船与猫
  boat.position.y=Math.sin(T*1.15)*.14;boat.rotation.z=Math.sin(T*.9)*.022;
  boat.rotation.x=Math.sin(T*.75)*.014;
@@ -474,6 +491,7 @@ function animate(){requestAnimationFrame(animate);
    if(biteWindow<=0){combo=0;toast('🐟 鱼把饵吃掉跑啦');sfx.lose();endCast();}}
  }
  if(state==='reel'){
+  if(Math.random()<dt*9)tone(1500,.03,'square',.012);
   reelPos+=reelDir*dt*(0.85+pendingFish.r*.22);
   if(reelPos>=1){reelPos=1;reelDir=-1;}if(reelPos<=0){reelPos=0;reelDir=1;}
   $('reelMark').style.left=`calc(${reelPos*100}% - 4px)`;
