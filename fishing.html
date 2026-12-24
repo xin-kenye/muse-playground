@@ -153,7 +153,7 @@ moonGlow.position.copy(moon.position);moonGlow.position.z-=1;scene.add(moonGlow)
  for(let i=0;i<n;i++){const a=rand(0,6.29),e=rand(.12,1.4),r=140;
   pos[i*3]=Math.cos(a)*Math.cos(e)*r;pos[i*3+1]=Math.sin(e)*r;pos[i*3+2]=Math.sin(a)*Math.cos(e)*r-30;}
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));
- scene.add(new THREE.Points(g,new THREE.PointsMaterial({color:0xffffff,size:.55,fog:false})));}
+ scene.add(new THREE.Points(g,new THREE.PointsMaterial({color:0xffffff,size:.55,fog:false,transparent:true,opacity:0})));}
 
 scene.add(new THREE.HemisphereLight(0xeaf6ff,0x7ab87a,1.15));
 const rim=new THREE.DirectionalLight(0xffc98a,1.1);rim.position.set(-14,9,-18);scene.add(rim);
