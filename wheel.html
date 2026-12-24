@@ -184,6 +184,9 @@ const toonRamp=(()=>{const c=new Uint8Array([90,160,215,255]);
 function mat(color,extra){
  if(extra)return new THREE.MeshStandardMaterial(Object.assign({color,roughness:.55},extra));
  return new THREE.MeshToonMaterial({color,gradientMap:toonRamp});}
+function addOutline(mesh,t){const o=new THREE.Mesh(mesh.geometry,
+ new THREE.MeshBasicMaterial({color:0x5b3a1a,side:THREE.BackSide}));
+ o.scale.setScalar(1+(t||.03));mesh.add(o);}
 function ball(r,color,sx,sy,sz){const m=new THREE.Mesh(new THREE.SphereGeometry(r,24,18),mat(color));
  m.scale.set(sx||1,sy||1,sz||1);m.castShadow=true;return m;}
 
@@ -191,18 +194,18 @@ function ball(r,color,sx,sy,sz){const m=new THREE.Mesh(new THREE.SphereGeometry(
 function buildNailong(){
  const root=new THREE.Group(),body=new THREE.Group();root.add(body);
  const Y=0xffc93c,CREAM=0xfff1cf,BROWN=0x6d4c2f;
- const torso=ball(.92,Y,1.05,1.12,.95);torso.position.y=1.12;body.add(torso);
- const belly=ball(.74,CREAM,.84,1.02,.58);belly.position.set(0,.98,.4);body.add(belly);
- const head=new THREE.Group();head.position.y=2.32;body.add(head);
- const skull=ball(.88,Y,1.03,.95,.93);head.add(skull);
- const snout=ball(.44,0xffd873,1.05,.72,.8);snout.position.set(0,-.2,.58);head.add(snout);
+ const torso=ball(.98,Y,1.1,1.1,.98);torso.position.y=1.08;addOutline(torso,.028);body.add(torso);
+ const belly=ball(.84,CREAM,.88,1.06,.56);belly.position.set(0,.94,.42);body.add(belly);
+ const head=new THREE.Group();head.position.y=2.2;head.rotation.z=.06;body.add(head);
+ const skull=ball(1.02,Y,1.06,1,.95);addOutline(skull,.026);head.add(skull);
+ const snout=ball(.42,0xffd873,1.1,.66,.6);snout.position.set(0,-.32,.72);head.add(snout);
  for(const s of[-1,1]){const nos=ball(.05,BROWN);nos.position.set(s*.15,-.08,.94);head.add(nos);}
  const eyes=[];
  for(const s of[-1,1]){
-  const eye=new THREE.Group();eye.position.set(s*.35,.22,.7);
-  eye.add(ball(.28,0xffffff,1,1.2,.6));
-  const iris=ball(.19,0x35a852,1,1.2,.5);iris.position.z=.1;eye.add(iris);
-  const pupil=ball(.1,0x1a1a22,1,1.28,.5);pupil.position.z=.19;eye.add(pupil);
+  const eye=new THREE.Group();eye.position.set(s*.41,.14,.82);
+  eye.add(ball(.32,0xffffff,1,1.18,.55));
+  const iris=ball(.235,0x2f9e44,1,1.18,.5);iris.position.z=.11;eye.add(iris);
+  const pupil=ball(.135,0x1a1a22,1,1.22,.5);pupil.position.z=.21;eye.add(pupil);
   const hl=ball(.045,0xffffff);hl.material=mat(0xffffff,{emissive:0xffffff,emissiveIntensity:.9});
   hl.position.set(.06,.11,.24);eye.add(hl);
   head.add(eye);eyes.push(eye);
@@ -212,8 +215,7 @@ function buildNailong(){
    new THREE.CylinderGeometry(.015,.01,.16,5),mat(0x3a2a1a));
    lash.position.set(s*(.46+l*.12),.5,.78);lash.rotation.z=s*(.55-l*.35);
    lash.rotation.x=-.4;head.add(lash);}
-  const horn=new THREE.Mesh(new THREE.ConeGeometry(.12,.38,10),mat(0xffe9a8));
-  horn.position.set(s*.38,.74,-.04);horn.rotation.z=-s*.35;horn.castShadow=true;head.add(horn);}
+  const ear=ball(.19,Y,.55,1,.8);ear.position.set(s*1,.26,-.08);head.add(ear);}
  const mouth=new THREE.Mesh(new THREE.TorusGeometry(.19,.032,8,20,Math.PI*.85),mat(BROWN));
  mouth.position.set(0,-.3,.9);mouth.rotation.z=Math.PI*1.07;head.add(mouth);
  const tooth=new THREE.Mesh(new THREE.ConeGeometry(.05,.15,8),mat(0xffffff));
@@ -224,6 +226,7 @@ function buildNailong(){
   const upper=ball(.3,Y,.78,1.25,.78);upper.position.y=-.32;arm.add(upper);
   for(let i=-1;i<=1;i++){const claw=new THREE.Mesh(new THREE.ConeGeometry(.065,.22,8),mat(BROWN));
    claw.position.set(i*.12,-.74,.09);claw.rotation.x=Math.PI;arm.add(claw);}
+  const pad=ball(.12,0xffc2cc,1,1.15,.45);pad.position.set(0,-.66,.18);arm.add(pad);
   arm.rotation.z=s*.55;body.add(arm);arms.push(arm);}
  const legs=[];
  for(const s of[-1,1]){
