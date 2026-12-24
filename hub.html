@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>奶龙游戏厅 🎮</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif;min-height:100vh;
+ background:linear-gradient(180deg,#1b2a4a 0%,#2c4a73 55%,#7fb2d9 100%);color:#fff;
+ padding:calc(22px + env(safe-area-inset-top)) 18px calc(30px + env(safe-area-inset-bottom))}
+h1{text-align:center;font-size:34px;letter-spacing:2px;text-shadow:0 4px 18px rgba(0,0,0,.35)}
+.sub{text-align:center;opacity:.85;margin:8px 0 22px;font-size:14px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;max-width:640px;margin:0 auto}
+.card{display:block;text-decoration:none;color:#fff;border-radius:20px;padding:20px 16px;
+ min-height:148px;position:relative;overflow:hidden;
+ box-shadow:0 12px 28px rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.25);
+ transition:transform .15s}
+.card:active{transform:scale(.96)}
+.card .icon{font-size:44px;display:block;margin-bottom:8px;filter:drop-shadow(0 4px 8px rgba(0,0,0,.3))}
+.card h2{font-size:19px;margin-bottom:5px}
+.card p{font-size:12.5px;opacity:.88;line-height:1.5}
+.tag{position:absolute;top:12px;right:12px;background:rgba(255,255,255,.25);
+ padding:3px 9px;border-radius:999px;font-size:11px;font-weight:700}
+.c1{background:linear-gradient(140deg,#f7b267,#e86a92)}
+.c2{background:linear-gradient(140deg,#5b8e7d,#2c5f4a)}
+.c3{background:linear-gradient(140deg,#4a90d9,#2c5f8a)}
+.c4{background:linear-gradient(140deg,#f2c14e,#e08a2e)}
+.c5{background:linear-gradient(140deg,#6f9aab,#3d6b7d);grid-column:span 2;min-height:128px}
+.foot{text-align:center;opacity:.65;font-size:12px;margin-top:24px}
+</style></head><body>
+<h1>🎮 奶龙游戏厅</h1>
+<p class="sub">点开就能玩，不用下载 · 玩完点左上角 🏠 回游戏厅</p>
+<div class="grid">
+<a class="card c1" href="game.html"><span class="tag">休闲</span><span class="icon">🪙</span>
+<h2>奶龙接金币</h2><p>30 秒接金币躲炸弹，连击翻倍</p></a>
+<a class="card c2" href="survivor.html"><span class="tag">割草</span><span class="icon">⚔️</span>
+<h2>奶龙幸存者</h2><p>自动攻击走位升级，活过 10 分钟</p></a>
+<a class="card c3" href="survivor3d.html"><span class="tag">3D</span><span class="icon">🐉</span>
+<h2>奶龙幸存者 3D</h2><p>3 波怪 + BOSS，三选一 Buff</p></a>
+<a class="card c4" href="wheel.html"><span class="tag">3D</span><span class="icon">🎡</span>
+<h2>奶龙踩金币轮</h2><p>踩轮闯关，蓄力跳过障碍</p></a>
+<a class="card c5" href="fishing.html"><span class="tag">治愈</span><span class="icon">🎣</span>
+<h2>喵！月亮湾</h2><p>小猫阿橘划船钓鱼，12 种鱼进图鉴，鱼群狂欢随机事件</p></a>
+</div>
+<p class="foot">奶龙🐉大王出品 · 分享给朋友一起玩</p>
+</body></html>
