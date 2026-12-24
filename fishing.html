@@ -338,6 +338,14 @@ let state='menu'; // idle charging flying waiting bite reel caught
 let power=0,powerDir=1,bobTarget=new THREE.Vector3(),bobT=0,waitT=0,biteWindow=0;
 let reelPos=0,reelDir=1,reelZone=[.35,.65],pendingFish=null,combo=0;
 const clock=new THREE.Clock();let T=0;
+let camYaw=0,camYawT=0,camPitch=.26,camPitchT=.26,dragCam=null;
+$('c').addEventListener('pointerdown',e=>{dragCam={id:e.pointerId,x:e.clientX,y:e.clientY};});
+addEventListener('pointermove',e=>{if(dragCam&&e.pointerId===dragCam.id){
+ camYawT=clamp(camYawT-(e.clientX-dragCam.x)*.005,-1.15,1.15);
+ camPitchT=clamp(camPitchT+(e.clientY-dragCam.y)*.003,.1,.62);
+ dragCam.x=e.clientX;dragCam.y=e.clientY;}});
+addEventListener('pointerup',e=>{if(dragCam&&e.pointerId===dragCam.id)dragCam=null;});
+let luckyT=0,frenzyT=0,eventT=rand(18,30);
 
 function updateHUD(){
  $('coinPill').textContent='🪙 '+save.coins;
@@ -399,7 +407,9 @@ function judgeReel(){
  save.coins+=gain;save.best=Math.max(save.best,gain);
  const isNew=!save.dex[f.n];save.dex[f.n]=(save.dex[f.n]||0)+1;persist();updateHUD();
  sfx.win(f.r);burst(bobTarget.x,1,bobTarget.z,26+f.r*10,0xffd98a,4,6);
+ starBurst(bobTarget.x,1.6,bobTarget.z,14+f.r*7);
  ripple(bobTarget.x,bobTarget.z,true);
+ jumpFish(f);
  state='caught';
  $('catchEmoji').textContent=f.e;$('catchName').textContent=f.n+(isNew?' ✨新图鉴！':'');
  $('catchRarity').textContent=RARITY[f.r];$('catchRarity').style.color=RCOLOR[f.r];
@@ -408,8 +418,30 @@ function judgeReel(){
   (combo>1?' · '+combo+' 连钓':'')+' · 已钓 '+save.dex[f.n]+' 条';
  setTimeout(()=>$('catchScreen').classList.remove('hidden'),520);
 }
+const starTex=(()=>{const cv=document.createElement('canvas');cv.width=cv.height=64;
+ const g=cv.getContext('2d');g.fillStyle='#ffd94d';g.translate(32,32);
+ g.beginPath();for(let i=0;i<10;i++){const r=i%2?13:29,a=i*Math.PI/5-Math.PI/2;
+  g[i?'lineTo':'moveTo'](Math.cos(a)*r,Math.sin(a)*r);}g.closePath();g.fill();
+ return new THREE.CanvasTexture(cv);})();
+const stars=[];
+function starBurst(x,y,z,n){for(let i=0;i<n;i++){
+ const m=new THREE.Sprite(new THREE.SpriteMaterial({map:starTex,transparent:true,depthWrite:false}));
+ m.position.set(x,y,z);const sc=rand(.35,.8);m.scale.set(sc,sc,1);scene.add(m);
+ stars.push({m,vx:rand(-3.4,3.4),vy:rand(2.6,6),vz:rand(-2,2),life:rand(.8,1.3),
+  rot:rand(-4,4)});}}
+let jumping=null;
+function jumpFish(f){
+ const cv=document.createElement('canvas');cv.width=cv.height=128;
+ const g=cv.getContext('2d');g.font='96px serif';g.textAlign='center';
+ g.textBaseline='middle';g.fillText(f.e,64,70);
+ const m=new THREE.Sprite(new THREE.SpriteMaterial({
+  map:new THREE.CanvasTexture(cv),transparent:true,depthWrite:false}));
+ const sc=1.1+f.r*.32;m.scale.set(sc,sc,1);
+ m.position.copy(bobTarget);m.position.y=.4;scene.add(m);
+ jumping={m,t:0,from:bobTarget.clone()};}
+
 function endCast(){state='idle';bobber.visible=false;line.visible=false;
- btn.textContent='抛竿';tip('按住抛竿蓄力，松手甩出去！');}
+ btn.textContent='抛竿';tip('按住抛竿蓄力，松手甩出去！拖动画面可转视角');}
 $('againBtn').onclick=()=>{$('catchScreen').classList.add('hidden');endCast();};
 $('dexPill').onclick=()=>{
  $('dexGrid').innerHTML=FISH.map(f=>{
@@ -429,6 +461,15 @@ updateHUD();
 const rodTip=new THREE.Vector3(),tmpV=new THREE.Vector3();
 function animate(){requestAnimationFrame(animate);
  const dt=Math.min(clock.getDelta(),.05);T+=dt;ambience(dt);
+ if(state!=='menu'&&state!=='caught'){
+  luckyT=Math.max(0,luckyT-dt);frenzyT=Math.max(0,frenzyT-dt);
+  eventT-=dt;
+  if(eventT<=0){eventT=rand(24,42);const r=Math.random();
+   if(r<.4){luckyT=25;toast('🌈 湖面泛起金光！25 秒内稀有鱼概率大增');
+    burst(rand(-8,8),1,rand(-18,-8),36,0xffd98a,4,5);}
+   else if(r<.75){frenzyT=20;toast('🐠 鱼群狂欢！20 秒内咬钩超快');}
+   else{const g=Math.round(rand(15,45));save.coins+=g;persist();updateHUD();
+    toast('🍾 捞到漂流瓶！+'+g+' 金币');sfx.win(2);}}}
  // 水面波浪
  if((animate._f=(animate._f||0)+1)%2===0){
   const pos=waterGeo.attributes.position;
@@ -448,10 +489,24 @@ function animate(){requestAnimationFrame(animate);
  for(const f of fireflies){f.m.position.y+=Math.sin(T*1.6+f.p)*dt*.35;
   f.m.position.x+=Math.cos(T*.7+f.p)*dt*.4;
   f.m.material.color.setHSL(.13,1,.55+Math.sin(T*2.4+f.p)*.25);}
- // 相机轻微呼吸
- camera.position.x=Math.sin(T*.22)*1.1;
- camera.position.y=5.6+Math.sin(T*.3)*.28;
- camera.lookAt(0,1.6,-8);
+ // 相机：拖动环绕 + 轻微呼吸
+ camYaw+=(camYawT-camYaw)*Math.min(1,dt*6);
+ camPitch+=(camPitchT-camPitch)*Math.min(1,dt*6);
+ const cd=15.5;
+ camera.position.set(Math.sin(camYaw)*Math.cos(camPitch)*cd,
+   1.6+Math.sin(camPitch)*cd+Math.sin(T*.3)*.22,
+   1.6+Math.cos(camYaw)*Math.cos(camPitch)*cd);
+ camera.lookAt(0,1.6,-4);
+ for(let i=stars.length-1;i>=0;i--){const st=stars[i];st.life-=dt;
+  st.vy-=5.5*dt;st.m.position.x+=st.vx*dt;st.m.position.y+=st.vy*dt;
+  st.m.position.z+=st.vz*dt;st.m.material.rotation+=st.rot*dt;
+  st.m.material.opacity=Math.max(0,Math.min(1,st.life*1.6));
+  if(st.life<=0){scene.remove(st.m);stars.splice(i,1);}}
+ if(jumping){jumping.t+=dt*1.35;const t=Math.min(1,jumping.t);
+  jumping.m.position.lerpVectors(jumping.from,new THREE.Vector3(0,3.2,1.6),t);
+  jumping.m.position.y+=Math.sin(t*Math.PI)*2.6;
+  jumping.m.material.rotation=Math.sin(t*9)*.35;
+  if(t>=1){burst(0,3.4,1.6,20,0xffd98a,3,4);scene.remove(jumping.m);jumping=null;}}
  // 粒子与涟漪
  for(let i=particles.length-1;i>=0;i--){const p=particles[i];p.life-=dt;
   p.vy-=9.5*dt;p.m.position.x+=p.vx*dt;p.m.position.y+=p.vy*dt;p.m.position.z+=p.vz*dt;
@@ -473,7 +528,7 @@ function animate(){requestAnimationFrame(animate);
   rodTip.setFromMatrixPosition(rod.matrixWorld);rodTip.y+=3.6;
   bobber.position.lerpVectors(rodTip,bobTarget,Math.min(1,bobT));
   bobber.position.y+=Math.sin(Math.min(1,bobT)*Math.PI)*3.4;
-  if(bobT>=1){state='waiting';waitT=rand(1.6,4.6);
+  if(bobT>=1){state='waiting';waitT=frenzyT>0?rand(.5,1.4):rand(1.6,4.6);
    bobber.position.copy(bobTarget);sfx.splash();
    ripple(bobTarget.x,bobTarget.z);burst(bobTarget.x,.3,bobTarget.z,12,0xbfe6ff,1.8,2.6);
    tip('静静等鱼儿上钩…');btn.textContent='等待中';}
@@ -483,7 +538,7 @@ function animate(){requestAnimationFrame(animate);
   if(Math.random()<dt*.55)ripple(bobTarget.x+rand(-.6,.6),bobTarget.z+rand(-.6,.6));
   if(state==='waiting'){waitT-=dt;
    if(waitT<=0){state='bite';biteWindow=1.15;
-    pendingFish=pickFish(clamp(-bobTarget.z/26,0,1));
+    pendingFish=pickFish(clamp(-bobTarget.z/26,0,1)+(luckyT>0?.45:0));
     sfx.bite();ripple(bobTarget.x,bobTarget.z,true);
     burst(bobTarget.x,.35,bobTarget.z,14,0xffffff,2,3);
     btn.textContent='拉杆！';tip('❗ 鱼咬钩了！快点拉杆！');}}
