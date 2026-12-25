@@ -1,0 +1,103 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>万物合成 ✨</title><style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif;min-height:100vh;color:#fff;
+background:radial-gradient(900px 500px at 85% -5%,rgba(255,150,60,.35),transparent 60%),
+radial-gradient(900px 600px at 10% 0%,rgba(70,130,255,.4),transparent 60%),
+linear-gradient(180deg,#0a1024,#101a38 60%,#0a1024);
+padding:calc(18px + env(safe-area-inset-top)) 16px 30px;overflow-x:hidden}
+h1{text-align:center;font-size:27px;letter-spacing:1px}
+.sub{text-align:center;opacity:.75;font-size:13px;margin:6px 0 16px}
+.stage{max-width:520px;margin:0 auto;background:rgba(255,255,255,.06);
+border:1px solid rgba(255,255,255,.14);border-radius:24px;padding:20px 16px;
+backdrop-filter:blur(8px);box-shadow:0 20px 50px rgba(0,0,0,.4)}
+.bar{height:6px;background:rgba(255,255,255,.15);border-radius:99px;overflow:hidden;margin:10px 0 18px}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,#ffb35c,#5aa2ff);transition:.5s}
+.slots{display:flex;justify-content:center;gap:26px;margin:8px 0 6px}
+.slot{width:104px;height:104px;border-radius:26px;display:flex;flex-direction:column;
+align-items:center;justify-content:center;font-size:44px;background:rgba(0,0,0,.3);
+border:2px dashed rgba(255,255,255,.3)}
+.slot.a{box-shadow:0 0 34px rgba(255,160,60,.55);border-color:#ffb35c}
+.slot.b{box-shadow:0 0 34px rgba(90,162,255,.55);border-color:#5aa2ff}
+.slot small{font-size:14px;margin-top:4px}
+.slot.pop{animation:pop .45s}
+@keyframes pop{40%{transform:scale(1.14)}}
+#result{text-align:center;min-height:74px;padding:8px}
+#result .big{font-size:40px}
+#result .name{font-size:22px;font-weight:800}
+#result .new{color:#ffd94d;font-weight:700}
+.hint{text-align:center;opacity:.8;font-size:14px;margin-bottom:12px}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;max-width:520px;margin:16px auto 0}
+.el{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);
+border-radius:16px;padding:12px 4px;text-align:center;font-size:30px;cursor:pointer;color:#fff}
+.el small{display:block;font-size:13px;margin-top:3px}
+.el:active{transform:scale(.94)}
+.el.sel{border-color:#ffd94d;background:rgba(255,217,77,.16)}
+.target{text-align:center;color:#ffd98a;font-size:14px;margin-top:14px}
+.star{position:fixed;pointer-events:none;font-size:20px;animation:fly 1s forwards;z-index:9}
+@keyframes fly{to{transform:translateY(-130px) rotate(160deg);opacity:0}}
+</style></head><body>
+<h1>✨ 万物合成</h1><p class="sub">超一亿种组合随你碰 · 选两样，开始合成</p>
+<div class="stage">
+<div style="display:flex;justify-content:space-between;font-size:15px">
+<b id="count">已发现 4</b><span id="daily" style="color:#ffd98a"></span></div>
+<div class="bar"><i id="bar" style="width:6%"></i></div>
+<div class="slots"><div class="slot a" id="s1">？</div><div class="slot b" id="s2">？</div></div>
+<div id="result"><div class="hint">点下面两个元素试试<br>今日难题：合成「雪人」</div></div>
+</div>
+<div class="grid" id="grid"></div>
+<p class="target">🎯 终极目标：合成「人」</p>
+<script>
+const E={水:'💧',火:'🔥',土:'🟤',风:'💨',蒸汽:'♨️',能量:'⚡',泥:'🟫',雨:'🌧️',
+灰尘:'🌫️',熔岩:'🌋',石头:'🪨',沙:'🏖️',玻璃:'🪟',金属:'🔩',植物:'🌱',种子:'🌰',
+树:'🌳',森林:'🌲',花:'🌸',草:'🌿',云:'☁️',天空:'🌌',太阳:'☀️',月亮:'🌙',星星:'⭐',
+雪:'❄️',冰:'🧊',雪人:'⛄',湖:'🏞️',海:'🌊',河:'🏞️',山:'⛰️',岛:'🏝️',沙漠:'🏜️',
+砖:'🧱',房子:'🏠',城市:'🏙️',工具:'🔨',轮子:'🛞',车:'🚗',船:'⛵',飞机:'✈️',
+生命:'🧬',细菌:'🦠',鱼:'🐟',鸟:'🐦',蛋:'🥚',动物:'🐾',猫:'🐱',狗:'🐶',人:'🧑',
+食物:'🍞',面包:'🍞',蛋糕:'🎂',茶:'🍵',咖啡:'☕',书:'📖',纸:'📄',时间:'⏳',爱:'❤️'};
+const C={'水+火':'蒸汽','火+水':'蒸汽','水+土':'泥','土+水':'泥','水+风':'雨','风+水':'雨',
+'土+风':'灰尘','风+土':'灰尘','火+土':'熔岩','土+火':'熔岩','火+风':'能量','风+火':'能量',
+'熔岩+水':'石头','水+熔岩':'石头','石头+风':'沙','风+石头':'沙','沙+火':'玻璃','火+沙':'玻璃',
+'石头+火':'金属','火+石头':'金属','雨+土':'植物','土+雨':'植物','植物+风':'种子','风+植物':'种子',
+'种子+土':'树','土+种子':'树','树+树':'森林','植物+植物':'花','花+风':'草','蒸汽+风':'云',
+'云+云':'天空','火+天空':'太阳','石头+天空':'月亮','天空+能量':'星星','雨+风':'雪',
+'水+雪':'冰','雪+雪':'雪人','水+水':'湖','湖+湖':'海','湖+山':'河','土+土':'山',
+'山+海':'岛','沙+沙':'沙漠','泥+火':'砖','砖+砖':'房子','房子+房子':'城市',
+'金属+石头':'工具','工具+石头':'轮子','轮子+金属':'车','木头+水':'船','树+工具':'船',
+'船+风':'飞机','能量+泥':'生命','生命+水':'细菌','细菌+海':'鱼','天空+生命':'鸟',
+'鸟+鸟':'蛋','生命+土':'动物','动物+房子':'猫','动物+人':'狗','动物+工具':'人',
+'植物+火':'食物','食物+火':'面包','面包+花':'蛋糕','植物+水':'茶','种子+水':'咖啡',
+'树+工具':'纸','纸+纸':'书','太阳+月亮':'时间','人+人':'爱','雪+人':'雪人'};
+let found=JSON.parse(localStorage.getItem('synthFound')||'["水","火","土","风"]');
+let sel=[];
+const grid=document.getElementById('grid');
+function render(){
+ document.getElementById('count').textContent='已发现 '+found.length+' / '+Object.keys(E).length;
+ document.getElementById('bar').style.width=(found.length/Object.keys(E).length*100)+'%';
+ grid.innerHTML='';
+ for(const n of found){const b=document.createElement('button');
+  b.className='el'+(sel.includes(n)?' sel':'');
+  b.innerHTML=E[n]+'<small>'+n+'</small>';b.onclick=()=>pick(n);grid.appendChild(b);}}
+function slot(i,n){const s=document.getElementById(i?'s2':'s1');
+ s.innerHTML=n?E[n]+'<small>'+n+'</small>':'？';
+ s.classList.remove('pop');void s.offsetWidth;s.classList.add('pop');}
+function pick(n){
+ if(sel.length>=2)sel=[];
+ sel.push(n);slot(sel.length-1,n);render();
+ if(sel.length===2)setTimeout(combine,420);}
+function combine(){
+ const key=sel[0]+'+'+sel[1],r=C[key];
+ const box=document.getElementById('result');
+ if(r){const isNew=!found.includes(r);
+  if(isNew){found.push(r);localStorage.setItem('synthFound',JSON.stringify(found));}
+  box.innerHTML='<div class="big">'+E[r]+'</div><div class="name">'+sel[0]+' + '+sel[1]+
+   ' = '+r+'</div>'+(isNew?'<div class="new">✨ 新发现！</div>':'<div>已经发现过啦</div>');
+  if(isNew)for(let i=0;i<14;i++){const st=document.createElement('div');
+   st.className='star';st.textContent='⭐';
+   st.style.left=(30+Math.random()*40)+'vw';st.style.top='42vh';
+   document.body.appendChild(st);setTimeout(()=>st.remove(),1000);}
+ }else box.innerHTML='<div class="hint">🤔 这两样碰不出东西<br>换个组合试试</div>';
+ sel=[];render();}
+render();
+</script><a href="hub.html" style="position:fixed;left:10px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:999;width:42px;height:42px;border-radius:50%;background:rgba(20,35,55,.45);display:flex;align-items:center;justify-content:center;font-size:20px;text-decoration:none;border:1px solid rgba(255,255,255,.35)">🏠</a></body></html>
