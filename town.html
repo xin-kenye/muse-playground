@@ -468,71 +468,37 @@ function drawCat(x,y){shadow(g,x+4,y+13,15,4,.2);
  for(let i=0;i<3;i++)px(g,x-8+i*8,y+1,3,9,'#d97b2a');
  px(g,x-20,y-8,8,5,'#f09a3e');px(g,x-22,y-14,5,8,'#f5a94e');}
 
-/* ---------- 角色：描边像素人，正/背/侧 + 走路帧 ---------- */
-const PAL={
- hero:{body:'#2e2e42',bodyL:'#45455e',acc:'#e63950',shoe:'#e63950',skin:null},
- gwen:{body:'#33333f',bodyL:'#4a4a5a',acc:'#ff7eb6',shoe:'#00cdb9',skin:'#ffd8c0',hair:'#f0d48a'},
- boss:{body:'#f3ead8',bodyL:'#fffaf0',acc:'#2e8a7a',shoe:'#5e3d22',skin:'#f2c49b',hair:'#6e4a2a'},
- granny:{body:'#8a6ab0',bodyL:'#a585c4',acc:'#e8b4d8',shoe:'#5e3d22',skin:'#f2cfae',hair:'#e8e4da'}};
+/* ---------- 角色：字符串像素精灵图（16x28，每字符1像素） ----------
+   正/背/侧三方向，待机帧 + 两帧走路（腿部不同），统一描边 #3a2a3a，
+   每角色 3~4 阶明暗。图例：O描边 H头发/面罩 h高光 D暗部 S皮肤 s肤影
+   W白 E眼 R腮红 M嘴 B衣服 b衣高光 A点缀 a点缀亮 P裤 p裤影 F鞋 C厨师帽 G眼镜 */
+const SPR={"hero": {"pal": {"O": "#3a2a3a", "H": "#2e2e42", "h": "#4a4a66", "D": "#1e1e2e", "W": "#ffffff", "B": "#2e2e42", "b": "#45455e", "A": "#e63950", "a": "#ff7086", "P": "#26263a", "p": "#1a1a28", "F": "#e63950", "S": "#e63950", "s": "#b82840"}, "down": [".....OOOOOO.....", "....OhHHHHHO....", "...OhHHHHHHDO...", "..OhHHHHHHHHDO..", "..OHAWWHHWWAHO..", "..OHAWWWHWWAHO..", "..OHHAWHHWAAHO..", "..OHHHHHHHHHDO..", "...OHHHHHHHDO...", "....OOHHHHOO....", "....OBBBBBBO....", "..OObBBBBBBDOO..", ".OAbBBAAABBDDAO.", ".OABBBAAAABDBAO.", ".OABbBAAABBDDBAO", ".OABBBBBBBBDDAO.", "..OBbBBBBBBDO...", "..OBBBBBBBBDO...", "...OAAAAAAAO....", "...OBBBBBBBO...."], "up": [".....OOOOOO.....", "....OhHHHHHO....", "...OhHHHHHHDO...", "..OhHHHAHHHDO...", "..OHHHHAAHHHDO..", "..OHHHHAAHHHDO..", "..OHHHHHHHHHDO..", "..OHHHHHHHHHDO..", "...OHHHHHHHDO...", "....OOHHHHOO....", "....OBBBBBBO....", "..OObBBBBBBDOO..", ".OBbBBAAAABDBO..", ".OBBBAAAAAABDAO.", ".OABbBAAABBDDBAO", ".OABBBBBBBBDDAO.", "..OBbBBBBBBDO...", "..OBBBBBBBBDO...", "...OAAAAAAAO....", "...OBBBBBBBO...."], "side": [".....OOOOOO.....", "....OhHHHHHO....", "...OhHHHHHHHO...", "..OhHHHHHHHHHO..", "..OHHHHHHAWWHO..", "..OHHHHHHAWWWO..", "..OHHHHHHHAAHO..", "..OHHHHHHHHHHO..", "...OHHHHHHHHO...", "....OOHHHHOO....", ".....OBBBBO.....", "....ObBBBBDO....", "...ObBBAAABO....", "...OBBAAABBO....", "...OABBBBBO.....", "...OABBBBBO.....", "....OBBBBO......", "....OBBBBO......", "....OAAAAO......", "....OBBBBO......"]}, "gwen": {"pal": {"O": "#3a2a3a", "H": "#f0d48a", "h": "#fff0c0", "D": "#d9ae5e", "S": "#ffd8c0", "s": "#f2b894", "W": "#ffffff", "E": "#4664be", "R": "#ff9eb8", "M": "#c96a7a", "B": "#33333f", "b": "#4a4a5a", "A": "#ff7eb6", "a": "#ffb3d1", "P": "#3a3a52", "p": "#2a2a3e", "F": "#00cdb9"}, "down": ["....OOOOOOOO....", "...OhHHHHHHHDO..", "..OhHHHHHHHHHDO.", "..OHHHHHHHHHHDO.", "..OHHSSSSSSSHDO.", "..OHSEESSSEESHO.", "..OHSSSSSSSSHDO.", "..OHRSSMMSSRHDO.", "..OAHSSSSSSHAAO.", "..OAAHSSSSSHAAAO", "...OABBBBBBAO...", "..OObBBAAABDOO..", ".OSbBBAAAABDSO..", ".OSBBBAWABDBSO..", ".OSbBBBBBBBDDSO.", "..OBbBBBBBBDO...", "..OBBBBBBBBDO...", "...OBBBBBBBO....", "...OAAAAAAAO....", "...OBBBBBBBO...."], "up": ["....OOOOOOOO....", "...OhHHHHHHHDO..", "..OhHHHHHHHHHDO.", "..OHHHHHHHHHHDO.", "..OHHHHHHHHHHDO.", "..OHHHHHHHHHHDO.", "..OHHHHHHHHHHDO.", "..OHHHHHHHHHHDO.", "..OAHHHHHHHHAAO.", "..OAAHHHHHHAAAO.", "...OABBBBBBAO...", "..OObBBBBBBDOO..", ".OSbBBAAAABDSO..", ".OSBBAAAAABDBSO.", ".OSbBBBBBBDDSO..", "..OBbBBBBBBDO...", "..OBBBBBBBBDO...", "...OBBBBBBBO....", "...OAAAAAAAO....", "...OBBBBBBBO...."], "side": ["....OOOOOOOO....", "...OhHHHHHHHDO..", "..OhHHHHHHHHHDO.", "..OHHHHHHHHHHDO.", "..OHHHHSSSSSHO..", "..OHHHSSSSSESO..", "..OHHHSSSSSSSO..", "..OAHHSSSSMRSO..", "..OAAHSSSSSSO...", "..OAAHSSSSSO....", "...OABBBBBO.....", "....ObBBBDO.....", "...ObBAAABSO....", "...OBBAAABSO....", "...OSBBBBBO.....", "....OBBBBO......", "....OBBBBO......", "....OBBBBO......", "....OAAAAO......", "....OBBBBO......"]}, "boss": {"pal": {"O": "#3a2a3a", "H": "#6e4a2a", "h": "#8a6238", "D": "#54381e", "S": "#f2c49b", "s": "#dda878", "W": "#ffffff", "E": "#3a2a3a", "R": "#f0a878", "M": "#54381e", "B": "#f3ead8", "b": "#fffaf0", "A": "#2e8a7a", "a": "#4ab8a4", "P": "#7c5a3a", "p": "#5e4226", "F": "#5e3d22", "C": "#ffffff", "c": "#e8e0d0"}, "down": ["..OOOOOOOOOOOO..", ".OCCCcCCCcCCCcO.", ".OCCCCCCCCCCCcO.", "..OCCCCCCCCCcO..", "....OOOOOOOO....", "..OHSSSSSSSSHO..", "..OHSEESSSEESHO.", "..OHSSSSSSSSHDO.", "...OSSMMMMMSSO..", "....OSSSSSSSO...", "....OBBBBBBO....", "..OObBBBBBBbOO..", ".OSbBAAAAAAbDSO.", ".OSBBAAAAAABBSO.", ".OSbBAAAAAAbDSO.", "..OBBAAAAAABO...", "..OBBAAAAAABO...", "...OBAAAAABO....", "...OAAAAAAAO....", "...OBBBBBBBO...."], "up": ["..OOOOOOOOOOOO..", ".OCCCcCCCcCCCcO.", ".OCCCCCCCCCCCcO.", "..OCCCCCCCCCcO..", "....OOOOOOOO....", "..OHHHHHHHHHHO..", "..OHHHHHHHHHHDO.", "..OHHHHHHHHHHDO.", "...OHHHHHHHHDO..", "....OHHHHHHHO...", "....OBBBBBBO....", "..OObBBBBBBbOO..", ".OSbBBBBBBBDSO..", ".OSBBBBBBBBBSO..", ".OSbBBBBBBBDSO..", "..OBBBBBBBBO....", "..OBBBBBBBBO....", "...OBBBBBBBO....", "...OBBBBBBBO....", "...OBBBBBBBO...."], "side": ["..OOOOOOOOOOOO..", ".OCCCcCCCcCCCcO.", ".OCCCCCCCCCCCcO.", "..OCCCCCCCCCcO..", "....OOOOOOOO....", "..OHHHSSSSSSO...", "..OHHSSSSSESO...", "..OHHSSSSSSSO...", "...OHSSMMMMO....", "....OSSSSSO.....", "....OBBBBO......", "....ObBBBBO.....", "...ObBAAAABO....", "...OBBAAAABSO...", "...OSBAAAABO....", "....OBAAABO.....", "....OBAAABO.....", "....OBAAABO.....", "....OAAAAAO.....", "....OBBBBO......"]}, "granny": {"pal": {"O": "#3a2a3a", "H": "#e8e4da", "h": "#ffffff", "D": "#c4bcb0", "S": "#f2cfae", "s": "#e0b48c", "W": "#ffffff", "E": "#3a2a3a", "R": "#f0a8a0", "M": "#b86a6a", "B": "#8a6ab0", "b": "#a585c4", "A": "#e8b4d8", "a": "#ffd75a", "P": "#7a5aa0", "p": "#624884", "F": "#5e3d22", "G": "#4a3a2a"}, "down": ["......OOOO......", ".....OhHHHDO....", "....OOHHHHOO....", "...OhHHHHHHHDO..", "..OHHSSSSSSSHDO.", "..OHGEEGEEGEGHO.", "..OHSSSSSSSSHDO.", "..OHRSSMMSSRHDO.", "...OHSSSSSSHDO..", "....OOSSSSOO....", "...OAAAAAAAAAO..", "..OAbBBBBBBbAO..", ".OSbBBaaaBBbDSO.", ".OSBBBaaaBBBDSO.", ".OSbBBBBBBBBDSO.", "..OBbBBBBBBDO...", "..OBBBBBBBBDO...", "..OBBBBBBBBBO...", ".OBBBBBBBBBBBO..", ".OBBBBBBBBBBBO.."], "up": ["......OOOO......", ".....OhHHHDO....", "....OOHHHHOO....", "...OhHHHHHHHDO..", "..OHHHHHHHHHHDO.", "..OHHHHHHHHHHDO.", "..OHHHHHHHHHHDO.", "..OHHHHHHHHHHDO.", "...OHHHHHHHHDO..", "....OOHHHHOO....", "...OAAAAAAAAAO..", "..OAbBBBBBBbAO..", ".OSbBBBBBBBDSO..", ".OSBBBBBBBBBSO..", ".OSbBBBBBBBDSO..", "..OBbBBBBBBDO...", "..OBBBBBBBBDO...", "..OBBBBBBBBBO...", ".OBBBBBBBBBBBO..", ".OBBBBBBBBBBBO.."], "side": ["......OOOO......", ".....OhHHHDO....", "....OOHHHHOO....", "...OhHHHHHHHDO..", "..OHHHSSSSSSHO..", "..OHHHSSSSOESO..", "..OHHHSSSSSSSO..", "..OHHHSSSSMRSO..", "...OHHSSSSSSO...", "....OOSSSSO.....", "...OAAAAAAAO....", "...ObBBBBBAO....", "...ObBBBBBSO....", "...OBBBBBBSO....", "...OSBBBBBO.....", "....OBBBBO......", "....OBBBBO......", "...OBBBBBO......", "..OBBBBBBBO.....", "..OBBBBBBBO....."]}};
+const LEGS={"front": {"idle": ["...OPPPPPPO.....", "...OPPPPPPO.....", "...OPPOPPPO.....", "...OPPOPPPO.....", "...OPPOPPPO.....", "...OPPOPPPO.....", "..OFFFOOFFFO....", "..OFFFOOFFFO...."], "a": ["...OPPPPPPO.....", "..OPPPOPPPO.....", "..OPPO.OPPO.....", ".OPPO...OPPO....", ".OPPO....OPO....", "OPPO.....OPO....", "OFFFO....OFFO...", "OFFFO.....OFFO.."], "b": ["...OPPPPPPO.....", "...OPPPOPPPO....", "...OPPO.OPPO....", "....OPO..OPPO...", "....OPO...OPPO..", "....OPO....OPPO.", "...OFFO....OFFFO", "..OFFO.....OFFFO"]}, "side": {"idle": ["....OPPPPO......", "....OPPPPO......", "....OPPPPO......", "....OPPPO.......", "....OPPPO.......", "....OPPPO.......", "....OFFFO.......", "...OFFFFO......."], "a": ["....OPPPPO......", "...OPPPPPO......", "..OPPO.OPPO.....", "..OPO...OPPO....", ".OPO.....OPPO...", ".OPO......OPO...", "OFFFO.....OFFO..", "OFFFO......OFFO."], "b": ["....OPPPPO......", "....OPPPPO......", ".....OPPPO......", "....OPPO.PO.....", "...OPPO..OPO....", "..OPPO...OPO....", "..OFFO...OFFO...", ".OFFFO....OFFFO."]}, "dress": {"idle": ["..OBBBBBBBBBO...", ".OBBBBBBBBBBBO..", ".OBBBBBBBBBBBO..", "..OBBBBBBBBBO...", "...OPPPPPPO.....", "...OPPOPPPO.....", "..OFFFOOFFFO....", "..OFFFOOFFFO...."], "a": ["..OBBBBBBBBBO...", ".OBBBBBBBBBBBO..", ".OBBBBBBBBBBBO..", "..OBBBBBBBBBO...", "..OPPPOPPPO.....", ".OPPO...OPPO....", "OFFFO....OFFO...", "OFFFO.....OFFO.."], "b": ["..OBBBBBBBBBO...", ".OBBBBBBBBBBBO..", ".OBBBBBBBBBBBO..", "..OBBBBBBBBBO...", "...OPPPOPPPO....", "....OPO..OPPO...", "...OFFO....OFFFO", "..OFFO.....OFFFO"]}};
+const sprCache={};
+function sprCanvas(kind,dir,frame){
+ const key=kind+dir+frame;
+ if(sprCache[key])return sprCache[key];
+ const sp=SPR[kind],pal=sp.pal;
+ const legK=kind==='granny'?'dress':(dir==='side'?'side':'front');
+ const rows=sp[dir].concat(LEGS[legK][frame]);
+ const c=document.createElement('canvas');c.width=16;c.height=28;
+ const x2=c.getContext('2d');
+ for(let y=0;y<28;y++)for(let x=0;x<16;x++){
+  const ch=rows[y][x];if(ch==='.')continue;
+  x2.fillStyle=pal[ch]||'#f0f';x2.fillRect(x,y,1,1);}
+ sprCache[key]=c;return c;}
 let nowT=0;
 function drawChar(x,y,kind,dir,phase,moving){
- const idle=moving?0:Math.sin(nowT/520+x*.01)*1.2; // 待机呼吸
- const blink=(nowT/1000+x)%3.7<.12;
- const p=PAL[kind],side=(dir==='left'||dir==='right'),flip=dir==='left'?-1:1;
- const sw=moving?[0,5,0,-5][phase]:0,bob=(moving&&phase%2?-2:0)+idle;
+ const idle=moving?0:(Math.sin(nowT/520+x*.01)>0?0:-2); // 待机呼吸（1内部像素）
+ const bob=(moving&&phase%2?-2:0)+idle;
  shadow(g,x,y+19,15,5,.25);
- g.save();g.translate(x,y+bob);g.scale((side?flip:1)*.94,.94); // 精灵约16x32内部像素
- const B=(bx,by,w,h,c)=>box(g,bx,by,w,h,c);
- // 腿+鞋（走路摆动）
- if(side){B(-6+sw,4,8,13,p.body);B(-6-sw,4,8,13,p.body);
-  B(-8+sw,16,12,5,p.shoe);B(-8-sw,16,12,5,p.shoe);}
- else{B(-10+ (dir==='down'?sw:-sw)*.7,4,8,13,p.body);B(2-(dir==='down'?sw:-sw)*.7,4,8,13,p.body);
-  B(-11+(dir==='down'?sw:-sw)*.7,16,10,5,p.shoe);B(1-(dir==='down'?sw:-sw)*.7,16,10,5,p.shoe);}
- // 手臂（与腿反相摆）
- const armSw=moving?-sw:0;
- if(side){B(-4+armSw,-16,8,17,p.body);B(-3+armSw,0,7,6,p.skin||p.acc);}
- else{B(-17,-16+(dir==='down'?armSw:-armSw)*.6,7,17,p.body);
-  B(10,-16-(dir==='down'?armSw:-armSw)*.6,7,17,p.body);
-  B(-16,0+(dir==='down'?armSw:-armSw)*.6,6,6,p.skin||p.acc);
-  B(11,0-(dir==='down'?armSw:-armSw)*.6,6,6,p.skin||p.acc);}
- // 躯干：底色+左侧高光+右侧阴影+细节
- const tw=side?17:23,tx=-tw/2;
- B(tx,-18,tw,23,p.body);px(g,tx+2,-16,4,19,p.bodyL);px(g,tx+tw-6,-16,4,19,'rgba(0,0,0,.22)');
- if(kind==='hero'){
-  if(dir==='down'){px(g,-2,-13,5,7,p.acc);px(g,-7,-10,3,3,p.acc);px(g,5,-10,3,3,p.acc);
-   px(g,-8,-4,17,2,'rgba(230,57,80,.65)');}
-  else if(dir==='up'){px(g,-4,-14,9,10,p.acc);px(g,-8,-9,3,3,p.acc);px(g,6,-9,3,3,p.acc);}
-  else px(g,2,-12,4,6,p.acc);}
- if(kind==='gwen'&&dir!=='up'){px(g,-6,-15,13,5,p.acc);px(g,-3,-9,7,9,p.acc);}
- if(kind==='boss'&&dir==='down'){B(-8,-14,17,18,p.acc);px(g,-8,-14,17,4,'#fff');}
- if(kind==='granny'){px(g,tx,-18,tw,6,p.acc);if(dir==='down')px(g,-3,-11,7,7,'#ffd75a');}
- // 头
- const hy=-38;
- if(kind==='hero'){
-  B(side?-8:-10,hy,side?17:21,21,p.body);px(g,side?-6:-8,hy+2,5,17,p.bodyL);
-  g.strokeStyle='rgba(230,57,80,.5)';g.lineWidth=1.5; // 面罩蛛网纹
-  for(let i=0;i<3;i++){g.beginPath();g.moveTo(-9,hy+5+i*6);g.lineTo(10,hy+5+i*6);g.stroke();}
-  if(dir==='down'){B(-7,hy+7,6,8,'#ffffff');B(2,hy+7,6,8,'#ffffff');}
-  else if(side)B(3,hy+7,6,8,'#ffffff');
-  else px(g,-1,hy+2,2,17,'rgba(230,57,80,.6)');}
- else{
-  B(side?-8:-10,hy+3,side?16:20,18,p.skin);
-  if(kind==='gwen'){ // 金色波波头+粉发尾
-   B(-11,hy-2,23,11,p.hair);px(g,-11,hy+7,5,15,p.hair);px(g,7,hy+7,5,15,'#f2a4c4');
-   px(g,-8,hy,6,4,'#fff0c0');
-   if(dir==='up'){B(-11,hy-2,23,24,p.hair);px(g,-11,hy+16,23,6,'#f2a4c4');}}
-  else if(kind==='boss'){B(-10,hy-1,21,8,p.hair);
-   B(-11,hy-6,23,7,'#2e8a7a');px(g,4,hy-1,13,4,'#2e8a7a'); // 帽子
-   if(dir==='up')B(-10,hy-1,21,16,p.hair);}
-  else{B(-10,hy,21,9,p.hair);g.fillStyle=p.hair;g.beginPath();g.arc(0,hy-3,7,0,7);g.fill();
-   g.strokeStyle=OUT;g.stroke(); // 发髻
-   if(dir==='up')B(-10,hy,21,19,p.hair);}
-  if(dir==='down'){if(blink){px(g,-6,hy+13,3,1,'#3a2a3a');px(g,4,hy+13,3,1,'#3a2a3a');}else{px(g,-6,hy+11,3,4,'#3a2a3a');px(g,4,hy+11,3,4,'#3a2a3a');}
-   px(g,-8,hy+15,4,3,'rgba(255,140,170,.7)');px(g,5,hy+15,4,3,'rgba(255,140,170,.7)');
-   px(g,-2,hy+16,5,2,'#c96a7a');
-   if(kind==='granny'){g.strokeStyle='#5e4a3a';g.lineWidth=2;
-    g.strokeRect(-8,hy+9,8,8);g.strokeRect(2,hy+9,8,8);}}
-  else if(side){px(g,4,hy+11,3,4,'#3a2a3a');px(g,6,hy+15,4,3,'rgba(255,140,170,.7)');}}
+ const d=dir==='left'||dir==='right'?'side':dir;
+ const frame=moving?['a','idle','b','idle'][phase&3]:'idle';
+ const img=sprCanvas(kind,d,frame);
+ g.save();g.imageSmoothingEnabled=false;
+ g.translate(Math.round(x),Math.round(y+21+bob));
+ if(dir==='left')g.scale(-1,1);
+ g.drawImage(img,-16,-56,32,56); // 16x28像素 -> 32x56世界单位=16x28内部像素
  g.restore();
 }
 
