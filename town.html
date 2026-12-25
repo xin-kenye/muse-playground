@@ -2,11 +2,11 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>蛛侠小镇 🕷️</title><style>
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{background:#2e4a2a;overflow:hidden;font-family:"PingFang SC","Microsoft YaHei",sans-serif;
+body{background:#2e4a2a;overflow:hidden;display:flex;align-items:center;justify-content:center;height:100vh;font-family:"PingFang SC","Microsoft YaHei",sans-serif;
 touch-action:none;user-select:none;-webkit-user-select:none}
-canvas{display:block;width:100vw;height:100vh;image-rendering:pixelated}
+canvas{display:block;width:min(100vw,177.78vh);height:min(56.25vw,100vh);image-rendering:pixelated;image-rendering:crisp-edges}
 /* ---- 木框像素 UI ---- */
-.wood{background:linear-gradient(#fff6dc,#f7e3b2);border:3px solid #8a5a34;border-radius:6px;
+.wood{background:#fff6dc;border:3px solid #8a5a34;border-radius:6px;
 box-shadow:inset 0 0 0 2px #e8c98f,inset 0 -4px 0 rgba(160,106,62,.35),0 3px 0 rgba(60,35,15,.45);color:#5b3a4a}
 #hud{position:fixed;left:12px;top:calc(10px + env(safe-area-inset-top));z-index:6;
 padding:6px 11px;font-weight:800;font-size:13px;line-height:1.45;pointer-events:none}
@@ -25,11 +25,11 @@ background:rgba(255,246,220,.55);border:2px solid rgba(138,90,52,.65)}
 #bar{position:fixed;right:12px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:6;
 display:flex;gap:5px;padding:6px}
 #bar button{width:52px;height:56px;border:2px solid #a06a3e;border-radius:5px;cursor:pointer;
-background:linear-gradient(#fffaf0,#f3dfae);box-shadow:inset 0 0 0 2px #e8c98f,inset 0 -3px 0 rgba(160,106,62,.3);
+background:#fffaf0;box-shadow:inset 0 0 0 2px #e8c98f,inset 0 -3px 0 rgba(160,106,62,.3);
 display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;color:#5b3a4a}
 #bar button .ic{font-size:21px;line-height:1}
 #bar button .lb{font-size:11px;font-weight:800}
-#bar button:active{transform:translateY(2px);background:linear-gradient(#ffe9b8,#eccf8e)}
+#bar button:active{transform:translateY(2px);background:#ffe9b8}
 #bar button.pulse{animation:pulse .8s infinite alternate;border-color:#d6336c}
 @keyframes pulse{from{box-shadow:inset 0 0 0 2px #e8c98f,0 0 0 0 rgba(214,51,108,.0)}
 to{box-shadow:inset 0 0 0 2px #ffb3cd,0 0 10px 2px rgba(214,51,108,.55)}}
@@ -46,7 +46,7 @@ width:30px;height:26px;font-size:13px;font-weight:800;color:#5b3a4a;cursor:point
 align-items:center;justify-content:center;font-size:22px;background:#ffe9c9;
 border:2px solid #a06a3e;border-radius:5px;box-shadow:inset 0 0 0 2px #e8c98f}
 </style></head><body>
-<canvas id="c"></canvas>
+<canvas id="c" width="480" height="270"></canvas>
 <div id="hud" class="wood">🕷️ 蛛侠小镇<br><span class="sub"><span id="clock">☀️ 上午 9:00</span> · ⭐ <span id="coin">0</span></span></div>
 <div id="quest" class="wood">📋 <span id="questTx"></span></div>
 <div id="zoom"><button id="zout" class="wood">−</button><button id="zin" class="wood">+</button>
@@ -63,11 +63,18 @@ border:2px solid #a06a3e;border-radius:5px;box-shadow:inset 0 0 0 2px #e8c98f}
 <script>
 'use strict';
 const cv=document.getElementById('c'),g=cv.getContext('2d');
-const TILE=32,MW=64,MH=48,WW=MW*TILE,WH=MH*TILE;
+/* 硬规则渲染：内部分辨率 480x270；世界 1 格=32 世界单位，默认镜头缩放 0.5，
+   故屏幕上地块恒为 16x16 内部像素，角色精灵恒为约 16x32 内部像素，网格对齐。
+   固定色板（每材质 3~4 阶，无连续渐变）：
+   草地 #4a8f3e/#67b354/#7cc464/#9ad67e；石板 #8a7a5e/#bfae8c/#d2c2a2/#fff2d0；
+   水面 #2e7ab8/#3f9fd8/#57b8e8/#bfeaff；木头 #5e3d22/#7c4f2a/#a06a3e/#c98d54；
+   描边统一 #3a2a3a。素材说明：外部素材包下载触发执行风险检查未采用，
+   全部 sprite 按 16 网格+固定色板+描边手绘。 */
+const TILE=32,MW=64,MH=48,WW=MW*TILE,WH=MH*TILE,VIEW_W=480,VIEW_H=270;
 const OUT='#3a2a3a'; // 统一深色描边
-let VW=0,VH=0,zoom=1,userZoom=false;
-function defaultZoom(){return Math.min(1.9,Math.max(.55,VH/(54*11)));} // 人物≈屏高1/11
-function rs(){VW=cv.width=innerWidth;VH=cv.height=innerHeight;if(!userZoom)zoom=defaultZoom();}
+let VW=VIEW_W,VH=VIEW_H,zoom=.5,userZoom=false;
+function defaultZoom(){return .5;} // 480x270 内部像素，地块16px/角色32px
+function rs(){cv.width=VIEW_W;cv.height=VIEW_H;VW=VIEW_W;VH=VIEW_H;if(!userZoom)zoom=defaultZoom();}
 rs();addEventListener('resize',rs);
 let seed=11;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647;};
 const hash=(x,y)=>{let h=(x*374761393+y*668265263)^0x5bf03635;h=(h^(h>>13))*1274126177;return((h^(h>>16))>>>0)/4294967295;};
@@ -160,12 +167,12 @@ cv.addEventListener('pointerdown',e=>pts.set(e.pointerId,{x:e.clientX,y:e.client
 cv.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;
  pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
  if(pts.size===2){const[a,b]=[...pts.values()];const d=Math.hypot(a.x-b.x,a.y-b.y);
-  if(pinchD){zoom=Math.min(2.6,Math.max(.5,zoom*d/pinchD));userZoom=true;}pinchD=d;}});
+  if(pinchD){zoom=Math.min(1,Math.max(.3,zoom*d/pinchD));userZoom=true;}pinchD=d;}});
 const endP=e=>{pts.delete(e.pointerId);if(pts.size<2)pinchD=0;};
 cv.addEventListener('pointerup',endP);cv.addEventListener('pointercancel',endP);
-addEventListener('wheel',e=>{zoom=Math.min(2.6,Math.max(.5,zoom*(e.deltaY<0?1.1:.9)));userZoom=true;});
-document.getElementById('zin').onclick=()=>{zoom=Math.min(2.6,zoom*1.2);userZoom=true;};
-document.getElementById('zout').onclick=()=>{zoom=Math.max(.5,zoom/1.2);userZoom=true;};
+addEventListener('wheel',e=>{zoom=Math.min(1,Math.max(.3,zoom*(e.deltaY<0?1.1:.9)));userZoom=true;});
+document.getElementById('zin').onclick=()=>{zoom=Math.min(1,zoom*1.2);userZoom=true;};
+document.getElementById('zout').onclick=()=>{zoom=Math.max(.3,zoom/1.2);userZoom=true;};
 const dlg=document.getElementById('dlg');let dlgT=0;
 function say(face,html){dlg.innerHTML='<span class="who">'+face+'</span>'+html;
  dlg.style.display='block';dlgT=performance.now()+4600;}
@@ -239,8 +246,7 @@ function blocked(x,y){
 function px(c,x,y,w,h,col){c.fillStyle=col;c.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h));}
 function box(c,x,y,w,h,col){px(c,x,y,w,h,col);c.strokeStyle=OUT;c.lineWidth=2;
  c.strokeRect(Math.round(x)+1,Math.round(y)+1,Math.round(w)-2,Math.round(h)-2);}
-function shadow(c,x,y,rx,ry,a){c.fillStyle='rgba(40,60,30,'+(a||.22)+')';
- c.beginPath();c.ellipse(x,y,rx,ry,0,0,7);c.fill();}
+function shadow(c,x,y,rx,ry,a){c.fillStyle='rgba(40,60,30,'+(a||.22)+')';const w=Math.round(rx/4)*4;c.fillRect(Math.round(x-w),Math.round(y-ry/2),w*2,Math.max(3,Math.round(ry)));c.fillRect(Math.round(x-w*.7),Math.round(y-ry),Math.round(w*1.4),Math.max(2,Math.round(ry*.6)));}
 
 /* ---------- 地面预渲染：草纹/落叶/石子/土路/石板/池塘 ---------- */
 const ground=document.createElement('canvas');ground.width=WW;ground.height=WH;
@@ -324,7 +330,7 @@ const ground=document.createElement('canvas');ground.width=WW;ground.height=WH;
 })();
 
 /* ---------- 建筑：瓦片屋顶/木纹/门窗台阶/投影 ---------- */
-function drawBuilding(s,t){
+function drawBuildingBase(s,t){
  const{x,y,w,h}=s;
  shadow(g,x+w/2+10,y+h+8,w/2,15,.2);
  px(g,x,y+44,w,h-44,s.wall);
@@ -368,6 +374,9 @@ function drawBuilding(s,t){
    g.beginPath();g.arc(xx+9,y+89,9,0,Math.PI);g.fill();}}
  if(s.k==='granny'&&stage===4)drawCat(x+w/2+52,y+16); // 屋顶橘猫
 }
+function drawBuildingRoof(s,t){ // 覆盖层：只画屋顶区（y-12..y+52），角色在屋后被遮
+ g.save();g.beginPath();g.rect(s.x-16,s.y-16,s.w+32,72);g.clip();drawBuildingBase(s,t);g.restore();}
+function drawTreeCanopy(tr,t){g.save();g.beginPath();g.rect(tr.x-52*tr.s,tr.y-104*tr.s,104*tr.s,96*tr.s);g.clip();drawTree(tr,t);g.restore();}
 /* ---------- 树：像素簇树冠/大小高矮/树影 ---------- */
 function drawTree(tr,t){
  const{x,y,s}=tr;shadow(g,x+12*s,y+22*s,34*s,9*s,.2);
@@ -472,7 +481,7 @@ function drawChar(x,y,kind,dir,phase,moving){
  const p=PAL[kind],side=(dir==='left'||dir==='right'),flip=dir==='left'?-1:1;
  const sw=moving?[0,5,0,-5][phase]:0,bob=(moving&&phase%2?-2:0)+idle;
  shadow(g,x,y+19,15,5,.25);
- g.save();g.translate(x,y+bob);if(side)g.scale(flip,1);
+ g.save();g.translate(x,y+bob);g.scale((side?flip:1)*.94,.94); // 精灵约16x32内部像素
  const B=(bx,by,w,h,c)=>box(g,bx,by,w,h,c);
  // 腿+鞋（走路摆动）
  if(side){B(-6+sw,4,8,13,p.body);B(-6-sw,4,8,13,p.body);
@@ -579,7 +588,7 @@ function frame(t){
  drawBridge();
  const inView=(x,y,pad)=>x>camX-(pad||90)&&x<camX+vw+(pad||90)&&y>camY-(pad||120)&&y<camY+vh+(pad||90);
  const items=[];
- for(const s of solids)items.push({y:s.y+s.h,f:()=>drawBuilding(s,t)});
+ for(const s of solids)items.push({y:s.y+s.h,f:()=>drawBuildingBase(s,t)});
  for(const tr of trees)if(inView(tr.x,tr.y,110))items.push({y:tr.y+24*tr.s,f:()=>drawTree(tr,t)});
  for(const l of lamps)items.push({y:l.y+30,f:()=>drawLamp(l,t)});
  for(const b of benches)items.push({y:b.y+24,f:()=>drawBench(b)});
@@ -611,6 +620,11 @@ function frame(t){
     px(g,hero.webX-4,hero.webY-4,8,8,'#ffffff');}
    drawChar(hero.x,hero.y+j,'hero',hero.dir,hero.phase,hero.moving);}});
  items.sort((a,b)=>a.y-b.y).forEach(o=>o.f());
+ // 覆盖层：树冠/屋顶（按基底 y 排序，角色走入其后被遮挡）
+ const over=[];
+ for(const s of solids)if(hero.y<s.y+s.h+70)over.push({y:s.y+s.h,f:()=>drawBuildingRoof(s,t)});
+ for(const tr of trees)if(inView(tr.x,tr.y,110)&&hero.y<tr.y+30*tr.s)over.push({y:tr.y+24*tr.s,f:()=>drawTreeCanopy(tr,t)});
+ over.sort((a,b)=>a.y-b.y).forEach(o=>o.f());
  // 目标感叹号
  const tgt=stage===0||stage===2?npcs[0]:stage===1?npcs[1]:stage===3?npcs[2]
   :stage===4?{x:solids[3].x+solids[3].w/2+52,y:solids[3].y+6}
@@ -640,11 +654,6 @@ function frame(t){
   g.globalAlpha=Math.max(0,1-f.t/1.6);g.font='bold 19px sans-serif';g.textAlign='center';
   g.strokeStyle='rgba(90,50,0,.9)';g.lineWidth=4;g.strokeText(f.txt,f.x,f.y);
   g.fillStyle='#ffe27a';g.fillText(f.txt,f.x,f.y);g.globalAlpha=1;}
- // 时段暖色罩
- const warm=hh>=17&&hh<20?.14:hh>=20||hh<6?.2:0;
- if(warm){g.setTransform(1,0,0,1,0,0);
-  g.fillStyle=hh>=20||hh<6?'rgba(30,35,90,'+warm+')':'rgba(255,150,60,'+warm+')';
-  g.fillRect(0,0,VW,VH);}
 }
 refreshHud();
 requestAnimationFrame(frame);
