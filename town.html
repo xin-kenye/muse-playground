@@ -36,6 +36,12 @@ to{box-shadow:inset 0 0 0 2px #ffb3cd,0 0 10px 2px rgba(214,51,108,.55)}}
 #dlg{position:fixed;left:12px;right:12px;bottom:calc(88px + env(safe-area-inset-bottom));
 z-index:7;display:none;padding:12px 14px;font-size:15px;line-height:1.55}
 #dlg b{color:#c22a5e}
+#barToggle{position:fixed;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:6;
+width:30px;height:26px;font-size:13px;font-weight:800;color:#5b3a4a;cursor:pointer}
+#bar.folded{display:none}
+#quest{cursor:pointer}
+#quest.doneFlash{animation:qflash .7s}
+@keyframes qflash{0%{background:#ffe27a}100%{}}
 #dlg .who{display:inline-flex;width:38px;height:38px;vertical-align:-12px;margin-right:9px;
 align-items:center;justify-content:center;font-size:22px;background:#ffe9c9;
 border:2px solid #a06a3e;border-radius:5px;box-shadow:inset 0 0 0 2px #e8c98f}
@@ -46,6 +52,7 @@ border:2px solid #a06a3e;border-radius:5px;box-shadow:inset 0 0 0 2px #e8c98f}
 <div id="zoom"><button id="zout" class="wood">−</button><button id="zin" class="wood">+</button>
 <a id="home" class="wood" href="hub.html">🏠</a></div>
 <div id="joy"><div id="knob"></div></div>
+<button id="barToggle" class="wood">⌄</button>
 <div id="bar" class="wood">
 <button id="bTalk"><span class="ic">💬</span><span class="lb">互动</span></button>
 <button id="bWeb"><span class="ic">🕸️</span><span class="lb">蛛丝</span></button>
@@ -59,7 +66,7 @@ const cv=document.getElementById('c'),g=cv.getContext('2d');
 const TILE=32,MW=64,MH=48,WW=MW*TILE,WH=MH*TILE;
 const OUT='#3a2a3a'; // 统一深色描边
 let VW=0,VH=0,zoom=1,userZoom=false;
-function defaultZoom(){return Math.min(1.9,Math.max(.62,VH/(54*10)));} // 人物≈屏高1/10
+function defaultZoom(){return Math.min(1.9,Math.max(.55,VH/(54*11)));} // 人物≈屏高1/11
 function rs(){VW=cv.width=innerWidth;VH=cv.height=innerHeight;if(!userZoom)zoom=defaultZoom();}
 rs();addEventListener('resize',rs);
 let seed=11;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647;};
@@ -100,16 +107,38 @@ const npcs=[
  {x:29*TILE,y:23.4*TILE,name:'格温',kind:'gwen',face:'🙋‍♀️',dir:'down',line:'嘿！今天广场有乐队排练，你要来听吗？🎸'},
  {x:42*TILE,y:13.2*TILE,name:'咖啡馆老板',kind:'boss',face:'👨‍🍳',dir:'down',line:'新到的披萨，帮我送到广场给格温吧！🍕'},
  {x:18.6*TILE,y:39.4*TILE,name:'老奶奶',kind:'granny',face:'👵',dir:'left',line:'我的橘猫又跑上屋顶了……🐱'}];
-const hero={x:32*TILE,y:30.5*TILE,dir:'up',phase:0,frame:0,moving:false,jump:0,web:0,faceX:0,faceY:-1};
+const hero={x:32*TILE,y:30.5*TILE,dir:'up',phase:0,frame:0,moving:false,jump:0,web:0,faceX:0,faceY:-1,jumps:0};
+for(const n of npcs){n.hx=n.x;n.hy=n.y;n.wt=2+Math.random()*3;n.tx=n.x;n.ty=n.y;n.phase=0;n.moving=false;}
+const pullCrate={x:9.2*TILE,y:42*TILE,moved:false}; // 堵住老奶奶花园门的箱子
+const ditch={x:43*TILE,y:30.2*TILE,w:9*TILE,h:1.1*TILE}; // 小沟：跳跃可跨
+const riverStar={x:58*TILE,y:23*TILE,got:false};
 
 /* ---------- 任务链（保留 v2 修复） ---------- */
 let coin=+(localStorage.getItem('townCoin')||0),stage=+(localStorage.getItem('townStage')||0);
 const TASKS=['去广场和格温聊聊 💬','去咖啡馆找老板拿披萨 🍕','把披萨送给广场的格温 🍕',
-'去找老奶奶问问橘猫 🐱','到老奶奶家屋顶边按蛛丝键救猫 🕸️','任务全完成！自由逛小镇 🎉'];
+'去找老奶奶问问橘猫 🐱','到老奶奶家屋顶边按蛛丝键救猫 🕸️',
+'花园门被箱子堵住了，对箱子按蛛丝键拉开 🕸️','用蛛丝荡过小溪，取回对岸的星星 ⭐',
+'任务全完成！花园已开放，解锁二段跳 🎉'];
+let doubleJump=localStorage.getItem('townDJ')==='1';
+if(stage>=5){pullCrate.moved=stage>=6;riverStar.got=stage>=7;if(stage>=7)doubleJump=true;}
 const questTx=document.getElementById('questTx');
 function refreshHud(){document.getElementById('coin').textContent=coin;
- questTx.textContent=TASKS[Math.min(stage,5)];}
-function setStage(n,add){stage=n;coin+=add||0;refreshHud();
+ questTx.textContent=TASKS[Math.min(stage,7)];}
+const floaters=[];
+let AC=null;function sfx(kind){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();
+ const notes=kind==='win'?[659,784,988,1319]:kind==='coin'?[988,1319]:kind==='web'?[300,600]:[523];
+ notes.forEach((f,i)=>{const o=AC.createOscillator(),gn=AC.createGain();
+  o.type=kind==='web'?'sawtooth':'sine';o.frequency.value=f;
+  gn.gain.setValueAtTime(.12,AC.currentTime+i*.09);
+  gn.gain.exponentialRampToValueAtTime(.001,AC.currentTime+i*.09+.35);
+  o.connect(gn).connect(AC.destination);o.start(AC.currentTime+i*.09);o.stop(AC.currentTime+i*.09+.4);});
+}catch(e){}}
+function reward(add,x,y){if(add){coin+=add;floaters.push({x:x||hero.x,y:(y||hero.y)-70,txt:'⭐ +'+add,t:0});sfx('win');}}
+function setStage(n,add){const done=TASKS[Math.min(stage,7)];stage=n;
+ if(add)reward(add);refreshHud();
+ const q=document.getElementById('quest');q.classList.remove('doneFlash');void q.offsetWidth;
+ q.classList.add('doneFlash');
+ floaters.push({x:hero.x,y:hero.y-96,txt:'✔ 任务完成',t:0});
  localStorage.setItem('townCoin',coin);localStorage.setItem('townStage',stage);}
 
 /* ---------- 输入 ---------- */
@@ -142,16 +171,39 @@ function say(face,html){dlg.innerHTML='<span class="who">'+face+'</span>'+html;
  dlg.style.display='block';dlgT=performance.now()+4600;}
 function nearNpc(){let n=null,bd=96;
  for(const p of npcs){const d=Math.hypot(p.x-hero.x,p.y-hero.y);if(d<bd){bd=d;n=p;}}return n;}
+const interactables=[
+ {x:mailbox.x+10,y:mailbox.y+10,face:'📮',txt:'<b>邮筒：</b>有一封格温的明信片：「排练见！」💌'},
+ {x:stalls[0].x+42,y:stalls[0].y+30,face:'🍎',txt:'<b>水果摊：</b>苹果梨子橙子，都是今早摘的！'},
+ {x:stalls[1].x+42,y:stalls[1].y+30,face:'🌻',txt:'<b>花摊：</b>向日葵正对着太阳，买一束送人吧 🌻'},
+ {x:fountain.x,y:fountain.y+16,face:'⛲',txt:'<b>喷泉：</b>许个愿吧，水花亮晶晶的 ✨'},
+ {x:benches[0].x+27,y:benches[0].y+10,face:'🪑',txt:'<b>长椅：</b>坐一会儿，看鸽子在广场散步 🕊️'},
+ {x:signpost.x,y:signpost.y,face:'🪧',txt:'<b>路牌：</b>广场在中间，咖啡馆在东北，花园在西南。'}];
+let wishCd=0;
 function talk(){const n=nearNpc();
- if(!n){say('🕷️','附近没有人，走到居民身边再按互动 💬');return;}
+ if(!n){let it=null,bd=84;
+  for(const o of interactables){const d=Math.hypot(o.x-hero.x,o.y-hero.y);if(d<bd){bd=d;it=o;}}
+  if(it){say(it.face,it.txt);
+   if(it.face==='⛲'&&performance.now()>wishCd){wishCd=performance.now()+60000;reward(2,it.x,it.y);refreshHud();
+    localStorage.setItem('townCoin',coin);}}
+  else say('🕷️','附近没有可互动的，走到居民/邮筒/摊位边再按互动 💬');return;}
  if(n.name==='格温'&&stage===0){say(n.face,'<b>格温：</b>嘿！排练前我饿坏了，咖啡馆老板说有披萨，你能帮我拿吗？🎸');setStage(1);}
  else if(n.name==='咖啡馆老板'&&stage===1){say(n.face,'<b>咖啡馆老板：</b>披萨刚出炉！快送到广场给格温，凉了就不好吃了 🍕');setStage(2);}
  else if(n.name==='格温'&&stage===2){say(n.face,'<b>格温：</b>太及时了！你就是小镇最靠谱的人 ⭐+20。老奶奶好像在找她的橘猫……');setStage(3,20);}
  else if(n.name==='老奶奶'&&stage===3){say(n.face,'<b>老奶奶：</b>橘猫又爬上我家屋顶了（西南边粉色屋顶），你能用蛛丝把它接下来吗？🐱');setStage(4);}
- else if(stage>=5)say(n.face,'<b>'+n.name+'：</b>今天小镇多亏了你，圣诞快乐！🎄');
+ else if(stage>=7)say(n.face,'<b>'+n.name+'：</b>今天小镇多亏了你，圣诞快乐！🎄');
  else say(n.face,'<b>'+n.name+'：</b>'+n.line);}
 let webCd=0;
-function web(){if(webCd>0)return;const house=solids[3];
+function web(){if(webCd>0)return;sfx('web');const house=solids[3];
+ if(!pullCrate.moved&&Math.hypot(hero.x-pullCrate.x,hero.y-pullCrate.y)<240){
+  hero.web=26;hero.webX=pullCrate.x+14;hero.webY=pullCrate.y+6;
+  pullCrate.moved=true;pullCrate.x-=2.2*TILE;pullCrate.y+=.6*TILE;webCd=80;
+  if(stage===5){say('🕸️','箱子被蛛丝拉开啦！花园门通了，奖励 ⭐+20。溪对岸还有颗星星……');setStage(6,20);}
+  else say('🕸️','蛛丝把箱子拉开啦，花园门通了 🌸');return;}
+ if(Math.abs(hero.x-(stream.x+stream.w/2))<170&&hero.y>stream.y&&!(hero.y>24.6*TILE&&hero.y<28.4*TILE)){
+  const dir=hero.x<stream.x+stream.w/2?1:-1;
+  hero.web=30;hero.webX=stream.x+stream.w/2+dir*40;hero.webY=hero.y-230;
+  hero.dashX=dir*11;hero.dashY=0;hero.dash=22;webCd=80;
+  say('🕸️','蛛丝荡过小溪！');return;}
  if(stage===4&&Math.hypot(hero.x-(house.x+house.w/2),hero.y-(house.y+house.h))<260){
   hero.web=32;hero.webX=house.x+house.w/2;hero.webY=house.y+16;
   say('🐱','🕸️ 蛛丝粘住屋顶，橘猫顺着滑下来啦！老奶奶奖励 ⭐+30');setStage(5,30);webCd=90;return;}
@@ -159,11 +211,17 @@ function web(){if(webCd>0)return;const house=solids[3];
  if(m<.2){dx=hero.faceX;dy=hero.faceY;}else{dx/=m;dy/=m;}
  hero.web=22;hero.webX=hero.x+dx*200;hero.webY=hero.y+dy*200-80;
  hero.dashX=dx*8;hero.dashY=dy*8;hero.dash=14;webCd=70;}
-function jump(){if(!hero.jump)hero.jump=1;}
+function jump(){if(!hero.jump){hero.jump=1;hero.jumps=1;sfx('coin');}
+ else if(doubleJump&&hero.jumps<2&&hero.jump>1){hero.jump=1;hero.jumps=2;
+  floaters.push({x:hero.x,y:hero.y-80,txt:'二段跳!',t:0});}}
 document.getElementById('bTalk').onclick=talk;
 document.getElementById('bWeb').onclick=web;
 document.getElementById('bJump').onclick=jump;
-document.getElementById('bTask').onclick=()=>say('📋','<b>当前任务：</b>'+TASKS[Math.min(stage,5)]);
+document.getElementById('bTask').onclick=()=>say('📋','<b>当前任务：</b>'+TASKS[Math.min(stage,7)]);
+document.getElementById('barToggle').onclick=e=>{const b=document.getElementById('bar');
+ b.classList.toggle('folded');e.target.textContent=b.classList.contains('folded')?'⌃':'⌄';};
+document.getElementById('quest').onclick=e=>{const q=e.currentTarget;
+ q.style.opacity=q.style.opacity==='0.25'?'1':'0.25';};
 function blocked(x,y){
  if(x<24||y<44||x>WW-24||y>WH-18)return true;
  if(solids.some(s=>x>s.x+4&&x<s.x+s.w-4&&y>s.y+34&&y<s.y+s.h))return true;
@@ -173,6 +231,8 @@ function blocked(x,y){
  const pe=((x-pond.x)/pond.rx)**2+((y-pond.y)/pond.ry)**2;
  if(pe<.92)return true;
  if(x>stream.x&&x<stream.x+stream.w&&y>stream.y&&!(y>24.6*TILE&&y<28.4*TILE))return true; // 小桥可过
+ if(x>ditch.x&&x<ditch.x+ditch.w&&y>ditch.y&&y<ditch.y+ditch.h&&!(hero.jump>.25&&hero.jump<1.75))return true; // 小沟跳跃跨
+ if(!pullCrate.moved&&Math.hypot(x-pullCrate.x-14,y-pullCrate.y-14)<30)return true;
  return false;}
 
 /* ---------- 像素绘制工具 ---------- */
@@ -242,6 +302,17 @@ const ground=document.createElement('canvas');ground.width=WW;ground.height=WH;
  for(let i=0;i<22;i++){const a=i/22*Math.PI*2,rx=pond.x+Math.cos(a)*(pond.rx+6),ry=pond.y+Math.sin(a)*(pond.ry+4);
   px(c,rx,ry-20,3,22,'#2e7d4f');px(c,rx+5,ry-15,3,17,'#3a9a63');
   if(i%4===0)px(c,rx-1,ry-27,6,9,'#8a5a34');}
+ for(let i=0;i<420;i++){const x=rnd()*WW,y=rnd()*WH; // 更多色斑变体减重复
+  c.fillStyle=['rgba(120,190,90,.18)','rgba(60,130,55,.16)','rgba(190,220,120,.14)'][i%3];
+  c.beginPath();c.ellipse(x,y,12+rnd()*30,7+rnd()*16,rnd()*3,0,7);c.fill();}
+ // 地图边缘山坡收口
+ for(let x=0;x<WW;x+=46){c.fillStyle='#4a7a42';c.beginPath();c.arc(x+23,6,34,0,Math.PI);c.fill();
+  c.fillStyle='#558a4a';c.beginPath();c.arc(x+23,WH-4,34,Math.PI,0);c.fill();}
+ for(let y=0;y<WH;y+=46){c.fillStyle='#4a7a42';c.beginPath();c.arc(4,y+23,32,-Math.PI/2,Math.PI/2);c.fill();
+  c.fillStyle='#558a4a';c.beginPath();c.arc(WW-4,y+23,32,Math.PI/2,Math.PI*1.5);c.fill();}
+ // 小沟
+ px(c,ditch.x,ditch.y,ditch.w,ditch.h,'#6e4a2a');px(c,ditch.x,ditch.y+6,ditch.w,ditch.h-12,'#4a7ab5');
+ px(c,ditch.x,ditch.y,ditch.w,4,'#8a6238');px(c,ditch.x,ditch.y+ditch.h-4,ditch.w,4,'#8a6238');
  // 全图细节：草丛、落叶、石子、野花
  for(let i=0;i<2400;i++){const x=rnd()*WW,y=rnd()*WH;
   if(x>plaza.x-10&&x<plaza.x+plaza.w+10&&y>plaza.y-10&&y<plaza.y+plaza.h+10)continue;
@@ -335,6 +406,8 @@ function drawPot(p){shadow(g,p.x+9,p.y+16,13,4,.18);
  px(g,p.x+3,p.y-13,4,10,'#3f9142');px(g,p.x+11,p.y-15,4,12,'#4da653');
  px(g,p.x-1,p.y-17,8,8,'#ff78aa');px(g,p.x+11,p.y-19,8,8,'#ffdc5a');px(g,p.x+5,p.y-13,6,6,'#ffffff');}
 function drawStall(s){shadow(g,s.x+42,s.y+58,46,8,.2);
+ box(g,s.x+12,s.y-46,60,19,'#fff4d6');g.font='bold 12px sans-serif';g.textAlign='center';
+ g.fillStyle='#5b3a4a';g.fillText(s.c==='#e65a6e'?'🍎 水果摊':'🌻 花摊',s.x+42,s.y-32);
  box(g,s.x,s.y+24,84,34,'#a06a3e');px(g,s.x,s.y+24,84,6,'#c98d54');
  for(let i=0;i<3;i++){box(g,s.x+7+i*26,s.y+8,22,18,'#c98d54');
   g.font='15px sans-serif';g.textAlign='center';g.fillText(s.goods[i],s.x+18+i*26,s.y+23);}
@@ -392,9 +465,12 @@ const PAL={
  gwen:{body:'#33333f',bodyL:'#4a4a5a',acc:'#ff7eb6',shoe:'#00cdb9',skin:'#ffd8c0',hair:'#f0d48a'},
  boss:{body:'#f3ead8',bodyL:'#fffaf0',acc:'#2e8a7a',shoe:'#5e3d22',skin:'#f2c49b',hair:'#6e4a2a'},
  granny:{body:'#8a6ab0',bodyL:'#a585c4',acc:'#e8b4d8',shoe:'#5e3d22',skin:'#f2cfae',hair:'#e8e4da'}};
+let nowT=0;
 function drawChar(x,y,kind,dir,phase,moving){
+ const idle=moving?0:Math.sin(nowT/520+x*.01)*1.2; // 待机呼吸
+ const blink=(nowT/1000+x)%3.7<.12;
  const p=PAL[kind],side=(dir==='left'||dir==='right'),flip=dir==='left'?-1:1;
- const sw=moving?[0,5,0,-5][phase]:0,bob=moving&&phase%2?-2:0;
+ const sw=moving?[0,5,0,-5][phase]:0,bob=(moving&&phase%2?-2:0)+idle;
  shadow(g,x,y+19,15,5,.25);
  g.save();g.translate(x,y+bob);if(side)g.scale(flip,1);
  const B=(bx,by,w,h,c)=>box(g,bx,by,w,h,c);
@@ -442,7 +518,7 @@ function drawChar(x,y,kind,dir,phase,moving){
   else{B(-10,hy,21,9,p.hair);g.fillStyle=p.hair;g.beginPath();g.arc(0,hy-3,7,0,7);g.fill();
    g.strokeStyle=OUT;g.stroke(); // 发髻
    if(dir==='up')B(-10,hy,21,19,p.hair);}
-  if(dir==='down'){px(g,-6,hy+11,3,4,'#3a2a3a');px(g,4,hy+11,3,4,'#3a2a3a');
+  if(dir==='down'){if(blink){px(g,-6,hy+13,3,1,'#3a2a3a');px(g,4,hy+13,3,1,'#3a2a3a');}else{px(g,-6,hy+11,3,4,'#3a2a3a');px(g,4,hy+11,3,4,'#3a2a3a');}
    px(g,-8,hy+15,4,3,'rgba(255,140,170,.7)');px(g,5,hy+15,4,3,'rgba(255,140,170,.7)');
    px(g,-2,hy+16,5,2,'#c96a7a');
    if(kind==='granny'){g.strokeStyle='#5e4a3a';g.lineWidth=2;
@@ -454,10 +530,22 @@ function drawChar(x,y,kind,dir,phase,moving){
 /* ---------- 主循环 ---------- */
 let last=0,gameMin=9*60,clockShown='';
 const leaves=[];for(let i=0;i<26;i++)leaves.push({x:rnd()*WW,y:rnd()*WH,s:rnd()*7});
+const flies=[];for(let i=0;i<14;i++)flies.push({x:rnd()*WW,y:rnd()*WH,s:rnd()*7,c:['#ff9ec4','#8ad8ff','#ffe27a'][i%3]});
 const talkBtn=document.getElementById('bTalk');let talkPulse=false;
 function frame(t){
  requestAnimationFrame(frame);
- const dt=Math.min(.05,(t-last)/1000||.016);last=t;
+ const dt=Math.min(.05,(t-last)/1000||.016);last=t;nowT=t;
+ for(const n of npcs){n.wt-=dt;
+  if(n.wt<=0){n.wt=2.5+Math.random()*3.5;
+   n.tx=n.hx+(Math.random()-.5)*150;n.ty=n.hy+(Math.random()-.5)*90;}
+  const dx=n.tx-n.x,dy=n.ty-n.y,d=Math.hypot(dx,dy);
+  n.moving=d>6;
+  if(n.moving){n.x+=dx/d*42*dt;n.y+=dy/d*42*dt;
+   n.dir=Math.abs(dx)>Math.abs(dy)?(dx<0?'left':'right'):(dy<0?'up':'down');
+   n.phase=Math.floor(t/160)%4;}}
+ if(stage===6&&!riverStar.got&&Math.hypot(hero.x-riverStar.x,hero.y-riverStar.y)<46){
+  riverStar.got=true;doubleJump=true;localStorage.setItem('townDJ','1');
+  say('⭐','拿到对岸的星星啦！奖励 ⭐+30，解锁<b>二段跳</b>（空中再按一次跳跃）🎉');setStage(7,30);}
  let mx=joy.x,my=joy.y;
  if(keys.a||keys.arrowleft)mx=-1;if(keys.d||keys.arrowright)mx=1;
  if(keys.w||keys.arrowup)my=-1;if(keys.s||keys.arrowdown)my=1;
@@ -498,6 +586,14 @@ function frame(t){
  for(const p of pots)items.push({y:p.y+16,f:()=>drawPot(p)});
  for(const s of stalls)items.push({y:s.y+58,f:()=>drawStall(s)});
  for(const cr of crates)items.push({y:cr.y+25,f:()=>drawCrate(cr)});
+ items.push({y:pullCrate.y+25,f:()=>drawCrate(pullCrate)});
+ if(!riverStar.got)items.push({y:riverStar.y,f:()=>{const bob=Math.sin(t/300)*5;
+  shadow(g,riverStar.x,riverStar.y+16,16,5,.2);
+  g.font='30px sans-serif';g.textAlign='center';g.fillText('⭐',riverStar.x,riverStar.y+bob);}});
+ for(let ex=1;ex<MW;ex+=3){const et={x:ex*TILE,y:14,s:1.15,t:ex%2?'pine':'round'};
+  if(inView(et.x,et.y,110))items.push({y:et.y+20,f:()=>drawTree(et,t)});
+  const eb={x:ex*TILE,y:WH-16,s:1.15,t:ex%2?'round':'pine'};
+  if(inView(eb.x,eb.y,110))items.push({y:eb.y+20,f:()=>drawTree(eb,t)});}
  for(const b of barrels)items.push({y:b.y+29,f:()=>drawBarrel(b)});
  for(const f of fences)items.push({y:(f[1]+f[3])*TILE+12,f:()=>drawFence(f)});
  items.push({y:mailbox.y+32,f:drawMailbox});
@@ -505,7 +601,7 @@ function frame(t){
  items.push({y:fountain.y+40,f:()=>drawFountain(t)});
  if(stage>=5)items.push({y:npcs[2].y+6,f:()=>drawCat(npcs[2].x+34,npcs[2].y+2)});
  for(const n of npcs)items.push({y:n.y,f:()=>{
-   drawChar(n.x,n.y,n.kind,n.dir,0,false);
+   drawChar(n.x,n.y,n.kind,n.dir,n.phase,n.moving);
    g.font='bold 13px sans-serif';g.textAlign='center';
    g.fillStyle='rgba(60,35,15,.75)';g.fillText(n.name,n.x+1,n.y-49);
    g.fillStyle='#fff6dc';g.fillText(n.name,n.x,n.y-50);}});
@@ -517,7 +613,9 @@ function frame(t){
  items.sort((a,b)=>a.y-b.y).forEach(o=>o.f());
  // 目标感叹号
  const tgt=stage===0||stage===2?npcs[0]:stage===1?npcs[1]:stage===3?npcs[2]
-  :stage===4?{x:solids[3].x+solids[3].w/2+52,y:solids[3].y+6}:null;
+  :stage===4?{x:solids[3].x+solids[3].w/2+52,y:solids[3].y+6}
+  :stage===5?{x:pullCrate.x+14,y:pullCrate.y}
+  :stage===6?{x:riverStar.x,y:riverStar.y-10}:null;
  if(tgt){const bob=Math.sin(t/280)*5;g.font='bold 27px sans-serif';g.textAlign='center';
   g.strokeStyle='rgba(90,50,0,.9)';g.lineWidth=4;g.strokeText('!',tgt.x,tgt.y-62+bob);
   g.fillStyle='#ffd75a';g.fillText('!',tgt.x,tgt.y-62+bob);}
@@ -531,6 +629,17 @@ function frame(t){
  for(const lf of leaves){lf.y+=dt*16;lf.x+=Math.sin(t/600+lf.s)*dt*22;
   if(lf.y>WH)lf.y=-10;if(inView(lf.x,lf.y,20))
    px(g,lf.x,lf.y,6,4,['#e8a04c','#d97b3f','#e8c95a'][Math.floor(lf.s)%3]);}
+ for(const fl of flies){fl.x+=Math.sin(t/700+fl.s)*dt*36;fl.y+=Math.cos(t/900+fl.s)*dt*26;
+  if(inView(fl.x,fl.y,20)){const w2=3+Math.abs(Math.sin(t/90+fl.s))*4;
+   px(g,fl.x-w2,fl.y-3,w2,6,fl.c);px(g,fl.x+1,fl.y-3,w2,6,fl.c);px(g,fl.x-1,fl.y-4,3,8,'#3a2a3a');}}
+ for(let i=0;i<16;i++){const sx=stream.x+8+hash(i,Math.floor(t/600))* (stream.w-20);
+  const sy=stream.y+((i*173+t/14)%(WH-stream.y));
+  if(inView(sx,sy,20))px(g,sx,sy,9,3,'rgba(255,255,255,.75)');}
+ for(let i=floaters.length-1;i>=0;i--){const f=floaters[i];f.t+=dt;f.y-=dt*42;
+  if(f.t>1.6){floaters.splice(i,1);continue;}
+  g.globalAlpha=Math.max(0,1-f.t/1.6);g.font='bold 19px sans-serif';g.textAlign='center';
+  g.strokeStyle='rgba(90,50,0,.9)';g.lineWidth=4;g.strokeText(f.txt,f.x,f.y);
+  g.fillStyle='#ffe27a';g.fillText(f.txt,f.x,f.y);g.globalAlpha=1;}
  // 时段暖色罩
  const warm=hh>=17&&hh<20?.14:hh>=20||hh<6?.2:0;
  if(warm){g.setTransform(1,0,0,1,0,0);
