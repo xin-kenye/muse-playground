@@ -1,0 +1,129 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>像素蛛侠 🕷️</title><style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{background:#0b0e2a;overflow:hidden;font-family:"PingFang SC","Microsoft YaHei",sans-serif;
+touch-action:none;user-select:none;-webkit-user-select:none}
+canvas{display:block;width:100vw;height:100vh;image-rendering:pixelated}
+#hud{position:fixed;top:calc(12px + env(safe-area-inset-top));left:14px;right:14px;
+display:flex;justify-content:space-between;color:#fff;font-weight:800;
+text-shadow:2px 2px 0 #000;font-size:17px;pointer-events:none}
+#tip{position:fixed;bottom:calc(22px + env(safe-area-inset-bottom));left:0;right:0;
+text-align:center;color:#ffd9ec;font-weight:700;text-shadow:2px 2px 0 #000;pointer-events:none}
+#over{position:fixed;inset:0;display:none;align-items:center;justify-content:center;
+background:rgba(8,8,30,.55);z-index:5}
+.card{background:#141238;border:3px solid #ff2e63;border-radius:18px;padding:26px 34px;
+text-align:center;color:#fff;box-shadow:8px 8px 0 #000}
+.card h1{font-size:28px;margin-bottom:8px}.card p{opacity:.85;margin-bottom:16px}
+.card button{background:#ff2e63;color:#fff;border:0;border-radius:12px;
+padding:13px 34px;font-size:18px;font-weight:800;box-shadow:0 5px 0 #8f1038}
+</style></head><body>
+<canvas id="c" width="360" height="640"></canvas>
+<div id="hud"><span id="dist">0m</span><span id="stars">⭐ 0</span><span id="best"></span></div>
+<div id="tip">按住屏幕发射蛛丝 · 松开飞出去</div>
+<div id="over"><div class="card"><h1>🕷️ 摔下去了</h1><p id="score"></p>
+<button id="again">再荡一次</button></div></div>
+<script>
+const cv=document.getElementById('c'),g=cv.getContext('2d');
+g.imageSmoothingEnabled=false;
+const W=360,H=640;
+let hero,buildings,stars,cam,holding,anchor,ropeLen,dist,starN,dead,T=0;
+let best=+localStorage.getItem('spiderBest')||0;
+document.getElementById('best').textContent='最佳 '+best+'m';
+function reset(){
+ hero={x:70,y:300,vx:2.6,vy:0};cam=0;holding=false;anchor=null;
+ buildings=[];stars=[];dist=0;starN=0;dead=false;
+ let x=-40;
+ for(let i=0;i<14;i++){const w=52+Math.random()*46,h=180+Math.random()*260;
+  buildings.push({x,w,h,c:['#1b1f4d','#241a52','#17224d','#2a1745'][i%4]});
+  if(Math.random()<.75)stars.push({x:x+w+22,y:150+Math.random()*220,got:false});
+  x+=w+34+Math.random()*40;}
+ document.getElementById('over').style.display='none';}
+function ensure(){
+ let last=buildings[buildings.length-1];
+ while(last.x<cam+W+300){const w=52+Math.random()*46,h=180+Math.random()*260;
+  const b={x:last.x+last.w+34+Math.random()*42,w,h,
+   c:['#1b1f4d','#241a52','#17224d','#2a1745'][buildings.length%4]};
+  buildings.push(b);
+  if(Math.random()<.75)stars.push({x:b.x-18,y:130+Math.random()*240,got:false});
+  last=b;}
+ buildings=buildings.filter(b=>b.x+b.w>cam-80);
+ stars=stars.filter(s=>s.x>cam-40);}
+function attach(){
+ let bestB=null,bd=1e9;
+ for(const b of buildings){const ax=b.x+b.w/2,ay=H-b.h;
+  if(ax>hero.x-10&&ax<hero.x+230&&ay<hero.y+30){
+   const d=Math.hypot(ax-hero.x,ay-hero.y);
+   if(d<bd){bd=d;bestB={x:ax,y:ay};}}}
+ if(bestB){anchor=bestB;ropeLen=Math.max(70,bd*.92);}}
+addEventListener('pointerdown',e=>{if(dead)return;holding=true;attach();});
+addEventListener('pointerup',()=>{holding=false;anchor=null;});
+document.getElementById('again').onclick=reset;
+function px(x,y,w,h,c){g.fillStyle=c;g.fillRect(Math.round(x),Math.round(y),w,h);}
+function drawHero(x,y,ang){
+ g.save();g.translate(x,y);g.rotate(ang);
+ // 像素小蛛侠：黑衣红纹
+ px(-5,-14,10,10,'#111');           // 头
+ px(-4,-11,3,4,'#fff');px(2,-11,3,4,'#fff'); // 眼
+ px(-6,-4,12,13,'#16162a');        // 身
+ px(-2,-2,4,5,'#ff2e63');          // 胸口标记
+ px(-13,-6,8,4,'#16162a');px(6,-9,8,4,'#16162a'); // 手臂
+ px(-11,8,5,11,'#111');px(6,8,5,11,'#111');       // 腿
+ px(-12,18,6,3,'#ff2e63');px(6,18,6,3,'#ff2e63'); // 鞋
+ g.restore();}
+function frame(){
+ requestAnimationFrame(frame);T+=1/60;
+ if(!dead){
+  hero.vy+=.32;
+  if(holding&&anchor){
+   const dx=hero.x-anchor.x,dy=hero.y-anchor.y;
+   const d=Math.hypot(dx,dy)||1;
+   if(d>ropeLen){hero.x=anchor.x+dx/d*ropeLen;hero.y=anchor.y+dy/d*ropeLen;
+    const nx=dx/d,ny=dy/d,vr=hero.vx*nx+hero.vy*ny;
+    if(vr>0){hero.vx-=vr*nx;hero.vy-=vr*ny;}
+    hero.vx+=.055;} // 荡起加速
+  }
+  hero.x+=hero.vx;hero.y+=hero.vy;
+  hero.vx=Math.min(7.5,Math.max(1.6,hero.vx*.999));
+  cam=Math.max(cam,hero.x-110);
+  dist=Math.max(dist,Math.floor(hero.x/18));
+  ensure();
+  for(const s of stars)if(!s.got&&Math.hypot(s.x-hero.x,s.y-hero.y)<24){
+   s.got=true;starN++;}
+  for(const b of buildings){
+   if(hero.x>b.x-6&&hero.x<b.x+b.w+6&&hero.y>H-b.h-8&&hero.y<H){
+    if(hero.vy>0&&hero.y<H-b.h+16){hero.y=H-b.h-8;hero.vy=-Math.abs(hero.vy)*.35;hero.vx*=.92;}
+    else if(hero.x<b.x+10){hero.vx=Math.max(1.2,hero.vx*.6);hero.x=b.x-7;}}}
+  if(hero.y>H+30){dead=true;best=Math.max(best,dist);
+   localStorage.setItem('spiderBest',best);
+   document.getElementById('score').textContent=
+    '荡了 '+dist+'m · 收集 ⭐ '+starN+' · 最佳 '+best+'m';
+   document.getElementById('over').style.display='flex';}
+ }
+ document.getElementById('dist').textContent=dist+'m';
+ document.getElementById('stars').textContent='⭐ '+starN;
+ // 天空：粉紫晚霞
+ const gr=g.createLinearGradient(0,0,0,H);
+ gr.addColorStop(0,'#2b1055');gr.addColorStop(.45,'#7597de');
+ gr.addColorStop(.75,'#ff7e9d');gr.addColorStop(1,'#ffb35c');
+ g.fillStyle=gr;g.fillRect(0,0,W,H);
+ px(282,64,34,34,'#ffe9a8'); // 像素太阳
+ // 远景楼群
+ for(let i=0;i<10;i++){const bx=((i*97-cam*.3)%460+460)%460-50;
+  px(bx,300+((i*53)%90),58,340,'rgba(40,30,90,.55)');}
+ // 建筑
+ for(const b of buildings){const x=b.x-cam,y=H-b.h;
+  px(x,y,b.w,b.h,b.c);px(x-2,y-4,b.w+4,6,'#ff2e63');
+  for(let wy=y+14;wy<H-16;wy+=22)for(let wx=x+7;wx<x+b.w-8;wx+=16)
+   if(((wx*7+wy*13)|0)%3)px(wx,wy,7,10,((wx+wy)|0)%4?'#ffd98a':'#7ee8fa');}
+ // 星星
+ for(const s of stars){if(s.got)continue;const x=s.x-cam,y=s.y+Math.sin(T*3+s.x)*3;
+  px(x-2,y-7,4,14,'#ffd94d');px(x-7,y-2,14,4,'#ffd94d');}
+ // 蛛丝
+ if(anchor){g.strokeStyle='#fff';g.lineWidth=2;g.beginPath();
+  g.moveTo(hero.x-cam,hero.y-8);g.lineTo(anchor.x-cam,anchor.y);g.stroke();
+  px(anchor.x-cam-3,anchor.y-3,6,6,'#fff');}
+ drawHero(hero.x-cam,hero.y,Math.atan2(hero.vy,hero.vx)*.55);
+}
+reset();frame();
+</script><a href="hub.html" style="position:fixed;left:10px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:999;width:42px;height:42px;border-radius:50%;background:rgba(20,35,55,.45);display:flex;align-items:center;justify-content:center;font-size:20px;text-decoration:none;border:1px solid rgba(255,255,255,.35)">🏠</a></body></html>
